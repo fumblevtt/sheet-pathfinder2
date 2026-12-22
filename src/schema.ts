@@ -9,13 +9,15 @@ const integer = (minimum: number, maximum: number, fallback = 0) =>
 /** Untrained, trained, expert, master, legendary. */
 const rank = () => integer(0, 4);
 const itemBonus = () => integer(-20, 20);
-/** Fixed-length rows, as printed on the sheet. */
-const rows = <T extends TSchema>(item: T, length: number) =>
+/** One row per level or spell rank. */
+const fixedRows = <T extends TSchema>(item: T, length: number) =>
   Type.Array(item, {
     minItems: length,
     maxItems: length,
     default: Array.from({ length }, () => Value.Create(item)),
   });
+
+const list = <T extends TSchema>(item: T) => Type.Array(item, { default: [] });
 
 const attributeKey = (fallback: 'str' | 'dex' | 'int') =>
   Type.Union(
@@ -55,7 +57,50 @@ const strike = (attribute: 'str' | 'dex') =>
     notes: text(),
   });
 
+const LoreSchema = Type.Object({ name: text(), rank: rank(), item: itemBonus() });
 const ItemSchema = Type.Object({ name: text(), bulk: text() });
+const WornSchema = Type.Object({ name: text(), bulk: text(), invested: flag() });
+const GemSchema = Type.Object({ name: text(), bulk: text(), price: text() });
+const ActionSchema = Type.Object({
+  name: text(),
+  cost: Type.Union([Type.Literal('1'), Type.Literal('2'), Type.Literal('3')], { default: '1' }),
+  traits: text(),
+  page: text(),
+  effects: text(),
+  pinned: flag(),
+});
+const ReactionSchema = Type.Object({
+  name: text(),
+  cost: Type.Union([Type.Literal('free'), Type.Literal('reaction')], { default: 'reaction' }),
+  traits: text(),
+  page: text(),
+  trigger: text(),
+  effects: text(),
+  pinned: flag(),
+});
+const CantripSchema = Type.Object({ name: text(), actions: text(), prepared: flag() });
+const SpellSchema = Type.Object({ name: text(), actions: text(), rank: text(), prepared: flag() });
+const FocusSpellSchema = Type.Object({ name: text(), actions: text() });
+const InnateSpellSchema = Type.Object({ name: text(), actions: text(), frequency: text() });
+const RitualSchema = Type.Object({ name: text(), rank: text(), cost: text() });
+
+/** A new row of each list that grows. */
+export const BLANK = {
+  lores: Value.Create(LoreSchema),
+  meleeStrikes: Value.Create(strike('str')),
+  rangedStrikes: Value.Create(strike('dex')),
+  held: Value.Create(ItemSchema),
+  consumables: Value.Create(ItemSchema),
+  worn: Value.Create(WornSchema),
+  gems: Value.Create(GemSchema),
+  actions: Value.Create(ActionSchema),
+  reactions: Value.Create(ReactionSchema),
+  cantrips: Value.Create(CantripSchema),
+  spells: Value.Create(SpellSchema),
+  focusSpells: Value.Create(FocusSpellSchema),
+  innateSpells: Value.Create(InnateSpellSchema),
+  rituals: Value.Create(RitualSchema),
+};
 
 export const PathfinderSchema = Type.Object({
   name: text(),
@@ -118,6 +163,7 @@ export const PathfinderSchema = Type.Object({
     wounded: integer(0, 9),
   }),
   resistances: text(),
+  /** Separated by commas, like "Frightened 1, Prone". */
   conditions: text(),
 
   skills: Type.Object({
@@ -138,7 +184,7 @@ export const PathfinderSchema = Type.Object({
     survival: ProficiencySchema,
     thievery: ProficiencySchema,
   }),
-  lores: rows(Type.Object({ name: text(), rank: rank(), item: itemBonus() }), 2),
+  lores: list(LoreSchema),
   skillNotes: text(),
   languages: text(),
   perception: ProficiencySchema,
@@ -146,8 +192,8 @@ export const PathfinderSchema = Type.Object({
   speed: integer(0, 999, 25),
   specialMovement: text(),
 
-  meleeStrikes: rows(strike('str'), 3),
-  rangedStrikes: rows(strike('dex'), 2),
+  meleeStrikes: list(strike('str')),
+  rangedStrikes: list(strike('dex')),
   weaponRanks: Type.Object({
     unarmed: rank(),
     simple: rank(),
@@ -164,11 +210,11 @@ export const PathfinderSchema = Type.Object({
   backgroundFeat: text(),
   classFeats: text(),
   /** Levels 2 to 20. */
-  advancement: rows(Type.Object({ feat: text(), classFeat: text(), boosts: text() }), 19),
-  held: rows(ItemSchema, 6),
-  consumables: rows(ItemSchema, 6),
-  worn: rows(Type.Object({ name: text(), bulk: text(), invested: flag() }), 10),
-  gems: rows(Type.Object({ name: text(), bulk: text(), price: text() }), 3),
+  advancement: fixedRows(Type.Object({ feat: text(), classFeat: text(), boosts: text() }), 19),
+  held: list(ItemSchema),
+  consumables: list(ItemSchema),
+  worn: list(WornSchema),
+  gems: list(GemSchema),
   wealth: Type.Object({
     cp: integer(0, 999999),
     sp: integer(0, 999999),
@@ -195,27 +241,15 @@ export const PathfinderSchema = Type.Object({
   allies: text(),
   enemies: text(),
   organizations: text(),
-  actions: rows(
-    Type.Object({
-      name: text(),
-      cost: Type.Union([Type.Literal('1'), Type.Literal('2'), Type.Literal('3')], { default: '1' }),
-      traits: text(),
-      page: text(),
-      effects: text(),
-    }),
-    4,
-  ),
-  reactions: rows(
-    Type.Object({
-      name: text(),
-      cost: Type.Union([Type.Literal('free'), Type.Literal('reaction')], { default: 'reaction' }),
-      traits: text(),
-      page: text(),
-      trigger: text(),
-      effects: text(),
-    }),
-    4,
-  ),
+  actions: list(ActionSchema),
+  reactions: list(ReactionSchema),
+  /** Keys of the basic actions shown on the encounter tab. */
+  pinnedBasics: Type.Array(Type.String(), { default: [] }),
+  /** What is left of the current turn. */
+  turn: Type.Object({
+    actions: integer(0, 3, 3),
+    reaction: Type.Boolean({ default: true }),
+  }),
 
   tradition: Type.Union(
     [
@@ -232,14 +266,14 @@ export const PathfinderSchema = Type.Object({
   }),
   spellcasting: Type.Object({ attribute: attributeKey('int'), attackRank: rank(), dcRank: rank() }),
   cantripsPerDay: integer(0, 20),
-  cantrips: rows(Type.Object({ name: text(), actions: text(), prepared: flag() }), 8),
+  cantrips: list(CantripSchema),
   /** Ranks 1 to 10. */
-  spellSlots: rows(Type.Object({ perDay: integer(0, 20), left: integer(0, 20) }), 10),
-  spells: rows(Type.Object({ name: text(), actions: text(), rank: text(), prepared: flag() }), 24),
+  spellSlots: fixedRows(Type.Object({ perDay: integer(0, 20), left: integer(0, 20) }), 10),
+  spells: list(SpellSchema),
   focus: Type.Object({ max: integer(0, 3), current: integer(0, 3) }),
-  focusSpells: rows(Type.Object({ name: text(), actions: text() }), 4),
-  innateSpells: rows(Type.Object({ name: text(), actions: text(), frequency: text() }), 4),
-  rituals: rows(Type.Object({ name: text(), rank: text(), cost: text() }), 4),
+  focusSpells: list(FocusSpellSchema),
+  innateSpells: list(InnateSpellSchema),
+  rituals: list(RitualSchema),
 });
 
 export type PathfinderSheetData = Static<typeof PathfinderSchema>;
@@ -250,6 +284,7 @@ export type ArmorCategory = keyof PathfinderSheetData['armor']['ranks'];
 export type WeaponCategory = keyof PathfinderSheetData['weaponRanks'];
 export type Strike = PathfinderSheetData['meleeStrikes'][number];
 export type StrikeList = 'meleeStrikes' | 'rangedStrikes';
+export type ActionList = 'actions' | 'reactions';
 
 export const parse = (raw: unknown): PathfinderSheetData => Value.Cast(PathfinderSchema, raw ?? {});
 
@@ -258,3 +293,26 @@ export function createData(name: string): PathfinderSheetData {
 }
 
 export const getName = (data: PathfinderSheetData) => data.name;
+
+export const isBlank = <T>(row: T, blank: T) => Value.Equal(row, blank);
+
+const filled = <T>(rows: readonly T[], blank: T) => rows.filter((row) => !isBlank(row, blank));
+
+/** Without the rows that were added but never filled in. */
+export const dropBlankRows = (data: PathfinderSheetData): PathfinderSheetData => ({
+  ...data,
+  lores: filled(data.lores, BLANK.lores),
+  meleeStrikes: filled(data.meleeStrikes, BLANK.meleeStrikes),
+  rangedStrikes: filled(data.rangedStrikes, BLANK.rangedStrikes),
+  held: filled(data.held, BLANK.held),
+  consumables: filled(data.consumables, BLANK.consumables),
+  worn: filled(data.worn, BLANK.worn),
+  gems: filled(data.gems, BLANK.gems),
+  actions: filled(data.actions, BLANK.actions),
+  reactions: filled(data.reactions, BLANK.reactions),
+  cantrips: filled(data.cantrips, BLANK.cantrips),
+  spells: filled(data.spells, BLANK.spells),
+  focusSpells: filled(data.focusSpells, BLANK.focusSpells),
+  innateSpells: filled(data.innateSpells, BLANK.innateSpells),
+  rituals: filled(data.rituals, BLANK.rituals),
+});

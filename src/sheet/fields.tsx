@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import {
+  CheckBox,
   NumberInput,
   type SectionProps as SheetSectionProps,
   signed,
@@ -8,8 +9,9 @@ import {
   useLocalize,
 } from '@fumblevtt/sdk';
 
-import { ATTRIBUTES, proficiency, RANKS } from '../rules';
+import { ATTRIBUTES, RANKS } from '../rules';
 import type { AttributeKey, PathfinderSheetData } from '../schema';
+import { Icon, type IconName } from './Icon';
 
 export type SectionProps = SheetSectionProps<PathfinderSheetData>;
 
@@ -17,18 +19,26 @@ export type CheckRequest = { label: string; modifier: number };
 /** With options, a dialog asks for a situational modifier and a DC first. */
 export type StartCheck = (check: CheckRequest, withOptions: boolean) => void;
 
+/** In edit mode the values open up as inputs; `editing` is never set for a read-only sheet. */
+export type TabProps = SectionProps & { editing: boolean };
+
 export function Section({
   title,
+  action,
   className = '',
   children,
 }: {
   title: string;
+  action?: ReactNode;
   className?: string;
   children: ReactNode;
 }) {
   return (
     <section className={`pf-section ${className}`}>
-      <h2 className="pf-section__title">{title}</h2>
+      <header className="pf-section__head">
+        <h2>{title}</h2>
+        {action}
+      </header>
       {children}
     </section>
   );
@@ -55,43 +65,81 @@ type TextKey = {
   [K in keyof PathfinderSheetData]: string extends PathfinderSheetData[K] ? K : never;
 }[keyof PathfinderSheetData];
 
-/** One of the sheet's own text fields, labelled `field.<name>`. */
+/** One of the sheet's own text fields, labelled `field.<name>`. Left out while empty and not edited. */
 export function TextField({
-  section: { data, onChange, readOnly },
+  tab: { data, onChange, editing },
   name,
   multiline = false,
-  className,
 }: {
-  section: SectionProps;
+  tab: TabProps;
   name: TextKey;
   multiline?: boolean;
-  className?: string;
 }) {
   const t = useLocalize();
+  const value = data[name];
+  const label = t(`field.${name}`);
+  if (!editing) return value.trim() ? <Fact label={label}>{value}</Fact> : null;
   const Input = multiline ? TextArea : TextInput;
   return (
-    <Labeled
-      label={t(`field.${name}`)}
-      className={className}
-    >
+    <Labeled label={label}>
       <Input
-        value={data[name]}
-        disabled={readOnly}
-        onChange={(value) => onChange((sheet) => ({ ...sheet, [name]: value }))}
+        value={value}
+        onChange={(next) => onChange((sheet) => ({ ...sheet, [name]: next }))}
       />
     </Labeled>
   );
 }
 
+export function TextFields({
+  tab,
+  names,
+  multiline,
+}: {
+  tab: TabProps;
+  names: readonly TextKey[];
+  multiline?: boolean;
+}) {
+  return names.map((name) => (
+    <TextField
+      key={name}
+      tab={tab}
+      name={name}
+      multiline={multiline}
+    />
+  ));
+}
+
+export const hasText = (data: PathfinderSheetData, names: readonly TextKey[]) =>
+  names.some((name) => data[name].trim());
+
+export function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="pf-fact">
+      <span className="pf-label">{label}</span>
+      <p>{children}</p>
+    </div>
+  );
+}
+
+export function Empty({ children }: { children: ReactNode }) {
+  return <p className="pf-empty">{children}</p>;
+}
+
+/** Joins what is filled in: "Elf · Ranger · Level 5". */
+export const joined = (parts: readonly string[]) =>
+  parts
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(' · ');
+
 type RankPickerProps = {
   name: string;
   rank: number;
   onChange: (rank: number) => void;
-  disabled: boolean;
 };
 
 /** Clicking the current rank again takes it back by one. */
-export function RankPicker({ name, rank, onChange, disabled }: RankPickerProps) {
+export function RankPicker({ name, rank, onChange }: RankPickerProps) {
   const t = useLocalize();
   return (
     <span
@@ -106,7 +154,6 @@ export function RankPicker({ name, rank, onChange, disabled }: RankPickerProps) 
             key={key}
             type="button"
             className="pf-rank"
-            disabled={disabled}
             aria-pressed={rank >= value}
             aria-label={t(`rank.${key}`)}
             title={t(`rank.${key}`)}
@@ -120,94 +167,175 @@ export function RankPicker({ name, rank, onChange, disabled }: RankPickerProps) 
   );
 }
 
+export function RankName({ rank }: { rank: number }) {
+  const t = useLocalize();
+  return (
+    <span
+      className={`pf-rank-name ${rank > 1 ? 'pf-rank-name--high' : ''}`}
+      data-rank={rank}
+    >
+      {t(`rank.${RANKS[rank - 1] ?? 'untrained'}`)}
+    </span>
+  );
+}
+
 export function CheckButton({
   check,
   startCheck,
   disabled,
-  className = '',
+  icon = true,
 }: {
   check: CheckRequest;
   startCheck: StartCheck;
   disabled: boolean;
-  className?: string;
+  icon?: boolean;
 }) {
   const t = useLocalize();
   const title = t('roll.check', { label: check.label, modifier: signed(check.modifier) });
   return (
     <button
       type="button"
-      className={`pf-value pf-value--roll ${className}`}
+      className="pf-roll"
       disabled={disabled}
       aria-label={title}
       title={`${title}\n${t('roll.shift')}`}
       onClick={(event) => startCheck(check, event.shiftKey)}
     >
-      {signed(check.modifier)}
+      {icon && <Icon name="d20" />}
+      <b>{signed(check.modifier)}</b>
     </button>
   );
 }
 
-export function ItemBonus({
-  name,
+export function IconButton({
+  icon,
+  label,
+  onClick,
+  disabled,
+  pressed,
+}: {
+  icon: IconName;
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  pressed?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      className="pf-icon-button"
+      disabled={disabled}
+      aria-label={label}
+      aria-pressed={pressed}
+      title={label}
+      onClick={onClick}
+    >
+      <Icon name={icon} />
+    </button>
+  );
+}
+
+export function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className="pf-add"
+      onClick={onClick}
+    >
+      <Icon name="plus" />
+      {label}
+    </button>
+  );
+}
+
+/** A number changed one by one while playing. */
+export function Stepper({
+  label,
   value,
+  max,
   onChange,
   disabled,
 }: {
-  name: string;
+  label: string;
   value: number;
+  max: number;
   onChange: (value: number) => void;
   disabled: boolean;
 }) {
   const t = useLocalize();
   return (
-    <span className="pf-part">
+    <span
+      className="pf-stepper"
+      role="group"
+      aria-label={label}
+    >
+      <IconButton
+        icon="minus"
+        label={t('stepper.less', { name: label })}
+        disabled={disabled || value <= 0}
+        onClick={() => onChange(value - 1)}
+      />
+      <b>{`${value} / ${max}`}</b>
+      <IconButton
+        icon="plus"
+        label={t('stepper.more', { name: label })}
+        disabled={disabled || value >= max}
+        onClick={() => onChange(value + 1)}
+      />
+    </span>
+  );
+}
+
+export function NumberField({
+  label,
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min?: number;
+  max: number;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <Labeled label={label}>
       <NumberInput
-        min={-20}
-        max={20}
+        min={min}
+        max={max}
         value={value}
-        disabled={disabled}
-        label={t('part.itemLabel', { name })}
         onChange={onChange}
       />
-      <small>{t('part.item')}</small>
-    </span>
+    </Labeled>
   );
 }
 
-export function Part({ value, label }: { value: string; label: string }) {
-  return (
-    <span className="pf-part">
-      <b>{value}</b>
-      <small>{label}</small>
-    </span>
-  );
-}
-
-/** What a value is made of: attribute, proficiency and item bonus, as the printed sheet shows it. */
-export function Parts({
-  data,
-  attribute,
-  rank,
-  children,
+export function ToggleField({
+  label,
+  hint,
+  value,
+  onChange,
+  disabled,
 }: {
-  data: PathfinderSheetData;
-  attribute: AttributeKey;
-  rank: number;
-  children?: ReactNode;
+  label: string;
+  hint?: string;
+  value: boolean;
+  onChange: (value: boolean) => void;
+  disabled?: boolean;
 }) {
-  const t = useLocalize();
   return (
-    <span className="pf-parts">
-      <Part
-        value={signed(data.attributes[attribute].modifier)}
-        label={t(`attribute.short.${attribute}`)}
+    <label
+      className="pf-toggle"
+      title={hint}
+    >
+      <CheckBox
+        value={value}
+        disabled={disabled}
+        onChange={onChange}
       />
-      <Part
-        value={signed(proficiency(data.level, rank))}
-        label={t('part.proficiency')}
-      />
-      {children}
-    </span>
+      {label}
+    </label>
   );
 }
 
@@ -215,12 +343,10 @@ export function AttributeSelect({
   value,
   label,
   onChange,
-  disabled,
 }: {
   value: AttributeKey;
   label: string;
   onChange: (value: AttributeKey) => void;
-  disabled: boolean;
 }) {
   const t = useLocalize();
   return (
@@ -230,7 +356,6 @@ export function AttributeSelect({
       name={(key) => t(`attribute.short.${key}`)}
       label={label}
       onChange={onChange}
-      disabled={disabled}
     />
   );
 }
@@ -241,19 +366,16 @@ export function Choice<T extends string>({
   name,
   label,
   onChange,
-  disabled,
 }: {
   value: T;
   options: readonly T[];
   name: (option: T) => string;
   label: string;
   onChange: (value: T) => void;
-  disabled: boolean;
 }) {
   return (
     <select
       value={value}
-      disabled={disabled}
       aria-label={label}
       onChange={(event) => {
         const chosen = options.find((option) => option === event.currentTarget.value);
@@ -272,7 +394,7 @@ export function Choice<T extends string>({
   );
 }
 
-/** Points shown as circles; clicking the last filled one empties it. */
+/** Points shown as diamonds; clicking the last filled one empties it. */
 export function Pips({
   name,
   value,

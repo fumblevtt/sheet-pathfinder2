@@ -20,13 +20,14 @@ modifiers and DCs, and rolls checks, Strikes and damage from the sheet into the 
 
 ## Features
 
-- Four parts, like the paper sheet: statistics, abilities and inventory, notes and actions, spells.
-- Calculates AC, saves, skills, Perception, Strikes, class DC and spell statistics from attributes,
-  proficiency ranks, level and items.
-- Rolls checks with multiple attack penalty, optional DC and degree of success.
-- Rolls damage and critical damage.
-- Tracks Hero Points with a reroll in the chat, dying and wounded with recovery checks, Bulk, Focus
+- Eight tabs: Character, Encounter, Actions, Skills, Feats, Inventory, Spells and Journal.
+- Read mode for playing, edit mode for changing values, switched per tab.
+- Calculates AC, saves, skills, Perception, Strikes, class DC, spell statistics and Bulk.
+- Rolls checks with multiple attack penalty, optional DC and degree of success, damage and critical
+  damage.
+- Tracks Hit Points, conditions, dying and wounded, the actions of your turn, Hero Points, Focus
   Points and spell slots.
+- Follows the light and dark theme of FumbleVTT and fits narrow windows.
 - English and German.
 
 ## Installation
@@ -47,12 +48,16 @@ Remove the module in the same list. Characters are kept and open again once you 
 
 ## Using the sheet
 
-- **Proficiency:** click T, E, M or L to set a rank.
+- **Edit mode:** _Edit_ opens the values of the current tab as inputs, _Done_ closes them. A new
+  character starts in edit mode.
 - **Checks:** click a blue value to roll it. Shift+click adds a situational modifier and a DC; with
   a DC, the chat shows the degree of success.
-- **Strikes:** the three values are the first, second and third attack of a turn. Tick _Agile_ for
-  the smaller penalty. Enter damage as a formula such as `1d8+4`.
-- **Raised shield:** adds the shield's bonus to AC while ticked.
+- **Strikes:** the three values are the first, second and third attack of a turn. Click the damage
+  to roll it, or _×2_ for a critical hit. Damage is a formula such as `1d8+4`.
+- **Hit Points:** click them to take damage, heal or gain temporary Hit Points.
+- **Conditions:** _+_ adds one. Lowering its value to 0 ends it.
+- **Your turn:** click the diamonds to spend actions. Actions pinned on the Actions tab are listed
+  below them.
 - **Hero Points:** after your check, the chat offers a reroll for one Hero Point. The new result
   counts.
 - **Dying:** _Recovery DC_ rolls the flat check and adjusts dying and wounded.
@@ -66,8 +71,7 @@ Paizo, Pathfinder, and the Pathfinder logo are registered trademarks of Paizo In
 come from Pathfinder Player Core © 2023 Paizo Inc. and are used under the ORC License.
 
 The MIT license covers this module's source code only. It does not cover the Pathfinder name or
-rules, nor the bundled icon and fonts. [NOTICE.md](NOTICE.md) has the ORC notice and lists all of
-them with their licenses.
+rules. [NOTICE.md](NOTICE.md) has the ORC notice and the license of the bundled TypeBox.
 
 ## Development
 

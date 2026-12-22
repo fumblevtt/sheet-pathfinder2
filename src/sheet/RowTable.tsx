@@ -1,13 +1,16 @@
 import type { ReactNode } from 'react';
 import { CheckBox, patchAt, TextInput, useLocalize } from '@fumblevtt/sdk';
 
+import { isBlank } from '../schema';
+import { AddButton, Empty, IconButton, type TabProps } from './fields';
+
 type Column<Row> = {
   key: string;
   narrow?: boolean;
   cell: (
     row: Row,
     change: (patch: Partial<Row>) => void,
-    field: { label: string; disabled: boolean },
+    field: { label: string; editing: boolean; readOnly: boolean },
   ) => ReactNode;
 };
 
@@ -19,15 +22,19 @@ const textColumn = <Row,>(
 ): Column<Row> => ({
   key,
   narrow,
-  cell: (row, change, field) => (
-    <TextInput
-      {...field}
-      value={read(row)}
-      onChange={(value) => change(write(value))}
-    />
-  ),
+  cell: (row, change, { label, editing }) =>
+    editing ? (
+      <TextInput
+        label={label}
+        value={read(row)}
+        onChange={(value) => change(write(value))}
+      />
+    ) : (
+      read(row)
+    ),
 });
 
+/** Ticked while playing, so it does not need edit mode. */
 const checkColumn = <Row,>(
   key: string,
   read: (row: Row) => boolean,
@@ -35,21 +42,21 @@ const checkColumn = <Row,>(
 ): Column<Row> => ({
   key,
   narrow: true,
-  cell: (row, change, field) => (
+  cell: (row, change, { label, readOnly }) => (
     <CheckBox
-      {...field}
+      label={label}
+      disabled={readOnly}
       value={read(row)}
       onChange={(value) => change(write(value))}
     />
   ),
 });
 
-export const itemColumn = textColumn<{ name: string }>(
-  'item',
+export const nameColumn = textColumn<{ name: string }>(
+  'name',
   (row) => row.name,
   (name) => ({ name }),
 );
-export const nameColumn: typeof itemColumn = { ...itemColumn, key: 'name' };
 export const actionsColumn = textColumn<{ actions: string }>(
   'actions',
   (row) => row.actions,
@@ -97,50 +104,78 @@ export const preparedColumn = checkColumn<{ prepared: boolean }>(
   (prepared) => ({ prepared }),
 );
 
-/** A printed table with a fixed number of rows. Its columns are labelled `column.<key>`. */
-export function RowTable<Row extends object>({
+/** A list that grows in edit mode. Its columns are labelled `column.<key>`. */
+export function RowTable<Row extends { name: string }>({
   title,
   rows,
+  blank,
   columns,
   onChange,
-  disabled,
+  tab: { editing, readOnly },
 }: {
   title: string;
   rows: readonly Row[];
+  blank: NoInfer<Row>;
   columns: readonly Column<NoInfer<Row>>[];
   onChange: (update: (rows: readonly NoInfer<Row>[]) => NoInfer<Row>[]) => void;
-  disabled: boolean;
+  tab: TabProps;
 }) {
   const t = useLocalize();
+  const shown = rows
+    .map((row, index) => ({ row, index }))
+    .filter(({ row }) => editing || !isBlank(row, blank));
   return (
-    <table className="pf-table">
-      <thead>
-        <tr>
-          {columns.map(({ key, narrow }) => (
-            <th
-              key={key}
-              scope="col"
-              className={narrow ? 'pf-narrow' : undefined}
-            >
-              {t(`column.${key}`)}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row, index) => (
-          <tr key={index}>
-            {columns.map(({ key, cell }) => (
-              <td key={key}>
-                {cell(row, (patch) => onChange((current) => patchAt(current, index, patch)), {
-                  label: t('column.label', { title, n: index + 1, column: t(`column.${key}`) }),
-                  disabled,
-                })}
-              </td>
+    <>
+      {shown.length === 0 ? (
+        <Empty>{t('list.empty')}</Empty>
+      ) : (
+        <table className={`pf-table ${editing ? '' : 'pf-table--read'}`}>
+          <thead>
+            <tr>
+              {columns.map(({ key, narrow }) => (
+                <th
+                  key={key}
+                  scope="col"
+                  className={narrow ? 'pf-narrow' : undefined}
+                >
+                  {t(`column.${key}`)}
+                </th>
+              ))}
+              {editing && <td className="pf-cell-remove" />}
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map(({ row, index }) => (
+              <tr key={index}>
+                {columns.map(({ key, cell }) => (
+                  <td key={key}>
+                    {cell(row, (patch) => onChange((current) => patchAt(current, index, patch)), {
+                      label: t('column.label', { title, n: index + 1, column: t(`column.${key}`) }),
+                      editing,
+                      readOnly,
+                    })}
+                  </td>
+                ))}
+                {editing && (
+                  <td>
+                    <IconButton
+                      icon="close"
+                      label={t('list.remove', { name: row.name || `${title} ${index + 1}` })}
+                      onClick={() => onChange((current) => current.filter((_, at) => at !== index))}
+                    />
+                  </td>
+                )}
+              </tr>
             ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
+          </tbody>
+        </table>
+      )}
+      {editing && (
+        <AddButton
+          label={t('list.add', { title })}
+          onClick={() => onChange((current) => [...current, blank])}
+        />
+      )}
+    </>
   );
 }

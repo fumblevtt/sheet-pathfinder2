@@ -9,8 +9,9 @@ This is an unofficial fan creation. It is not published, endorsed or specificall
 Inc. Paizo, Pathfinder, and the Pathfinder logo are registered trademarks of Paizo Inc. The name is
 used only to say which game the sheet is for.
 
-The module records and calculates the values the rules define. It does not reproduce the rules'
-text, art, logos or action icons, nor the layout or artwork of the official character sheet.
+The module records and calculates the values the rules define, and summarizes the basic actions in
+its own words. It does not reproduce the rules' text, art, logos or action icons, nor the layout or
+artwork of the official character sheet.
 
 ### ORC Notice
 
@@ -19,7 +20,8 @@ and available online at various locations including paizo.com/orclicense, azoral
 others. All warranties are disclaimed as set forth therein.
 
 This applies to the game mechanics in this module (such as the proficiency, check, Strike, dying and
-Bulk calculations and the terms that name them), not to its source code.
+Bulk calculations, the terms that name them, the conditions and the basic actions), not to its
+source code.
 
 ### Attribution
 
@@ -36,26 +38,11 @@ follows:
 ### Reserved Material
 
 Reserved Material elements in this product include, but may not be limited to: the trademarks named
-above, the visual design of the sheet, the fonts and the icon.
+above and the visual design of the sheet.
 
 ### Expressly Designated Licensed Material
 
 No elements that would otherwise be Reserved Material are designated as Licensed Material.
-
-## Icon
-
-The dice icon is "Rolling dices" by [Delapouite](https://delapouite.com), from
-[game-icons.net](https://game-icons.net/1x1/delapouite/rolling-dices.html), licensed under
-[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Used unmodified except for its colour.
-
-## Fonts
-
-- **Jost** (400 and 500), Copyright 2020 The Jost Project Authors (https://github.com/indestructible-type/Jost).
-  Licensed under the SIL Open Font License, Version 1.1; see [`src/fonts/Jost-OFL.txt`](src/fonts/Jost-OFL.txt).
-- **Barlow Condensed** (600), Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow).
-  Licensed under the SIL Open Font License, Version 1.1; see [`src/fonts/BarlowCondensed-OFL.txt`](src/fonts/BarlowCondensed-OFL.txt).
-
-The font licenses cover the font files only; the MIT license does not apply to them.
 
 ## TypeBox
 

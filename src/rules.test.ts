@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import {
+  addCondition,
   advancementAt,
   armorClass,
   attackPenalties,
@@ -10,6 +11,9 @@ import {
   classDc,
   damageFormula,
   degreeOfSuccess,
+  gainTemporary,
+  heal,
+  parseConditions,
   proficiency,
   recover,
   SKILLS,
@@ -18,10 +22,12 @@ import {
   spellDc,
   spendHeroPoint,
   statistic,
+  stepCondition,
   strikeModifier,
+  takeDamage,
   totalBulk,
 } from './rules';
-import { createData, type PathfinderSheetData } from './schema';
+import { BLANK, createData, type PathfinderSheetData } from './schema';
 
 /** A level 5 character with Str +4, Dex +3, Con +2, Int +1, Wis +0, Cha −1. */
 function hero(): PathfinderSheetData {
@@ -105,8 +111,7 @@ describe('strikes', () => {
   test('use the chosen attribute and the weapon category proficiency', () => {
     const data = hero();
     data.weaponRanks.martial = 2;
-    const [strike] = data.meleeStrikes;
-    if (!strike) throw new Error('No strike row');
+    const strike = BLANK.meleeStrikes;
     expect(strikeModifier(data, { ...strike, category: 'martial', item: 1 })).toBe(14);
     expect(strikeModifier(data, { ...strike, category: 'martial', attribute: 'dex' })).toBe(12);
     expect(attackPenalties(false)).toEqual([0, -5, -10]);
@@ -181,9 +186,9 @@ describe('dying', () => {
 test('bulk adds numbers and rounds light items down to tens', () => {
   const data = hero();
   const bulks = ['2', 'L', '9L', '', '–', '1'];
-  data.held = data.held.map((item, index) => ({ ...item, bulk: bulks[index] ?? '' }));
+  data.held = bulks.map((bulk) => ({ name: '', bulk }));
   expect(totalBulk(data)).toBe(4);
-  data.consumables = data.consumables.map((item) => ({ ...item, bulk: 'l' }));
+  data.consumables = Array.from({ length: 6 }, () => ({ name: '', bulk: 'l' }));
   expect(totalBulk(data)).toBe(4);
   expect(bulkLimits(data)).toEqual({ encumbered: 9, max: 14 });
 });
@@ -197,4 +202,60 @@ test('feats follow the levels printed on the sheet', () => {
   expect(levels.filter((level) => advancementAt(level).boosts)).toEqual([5, 10, 15, 20]);
   expect(advancementAt(3).classGain).toBe('feature');
   expect(advancementAt(4).classGain).toBe('feat');
+});
+
+describe('Hit Points', () => {
+  const hurt = (hp: Partial<PathfinderSheetData['hp']>) => {
+    const data = hero();
+    return { ...data, hp: { ...data.hp, max: 50, current: 20, ...hp } };
+  };
+
+  test('damage uses up temporary Hit Points first and stops at 0', () => {
+    expect(takeDamage(hurt({ temporary: 5 }), 8).hp).toMatchObject({ temporary: 0, current: 17 });
+    expect(takeDamage(hurt({ temporary: 5 }), 3).hp).toMatchObject({ temporary: 2, current: 20 });
+    expect(takeDamage(hurt({}), 99).hp.current).toBe(0);
+  });
+
+  test('healing stops at the maximum and never lowers Hit Points', () => {
+    expect(heal(hurt({}), 10).hp.current).toBe(30);
+    expect(heal(hurt({}), 99).hp.current).toBe(50);
+    expect(heal(hurt({ current: 60 }), 5).hp.current).toBe(60);
+  });
+
+  test('healing ends dying and leaves the character wounded', () => {
+    const dying = hurt({ current: 0, dying: 2, wounded: 1 });
+    expect(heal(dying, 4).hp).toMatchObject({ current: 4, dying: 0, wounded: 2 });
+    expect(heal(dying, 0)).toBe(dying);
+    const dead = hurt({ current: 0, dying: 4 });
+    expect(heal(dead, 10)).toBe(dead);
+  });
+
+  test('of two amounts of temporary Hit Points, the higher counts', () => {
+    expect(gainTemporary(hurt({ temporary: 5 }), 3).hp.temporary).toBe(5);
+    expect(gainTemporary(hurt({ temporary: 5 }), 8).hp.temporary).toBe(8);
+  });
+});
+
+describe('conditions', () => {
+  test('are read from text, with or without a value', () => {
+    expect(parseConditions('Frightened 1, Off-guard\nPersistent damage 5;')).toEqual([
+      { name: 'Frightened', value: 1 },
+      { name: 'Off-guard', value: null },
+      { name: 'Persistent damage', value: 5 },
+    ]);
+    expect(parseConditions(' , ')).toEqual([]);
+  });
+
+  test('end when their value drops to 0 or when they have none', () => {
+    const text = 'Frightened 2, Prone';
+    expect(stepCondition(text, 0, 1)).toBe('Frightened 3, Prone');
+    expect(stepCondition(stepCondition(text, 0, -1), 0, -1)).toBe('Prone');
+    expect(stepCondition(text, 1, -1)).toBe('Frightened 2');
+  });
+
+  test('adding one again replaces its value', () => {
+    expect(addCondition('Sickened 1, Prone', { name: 'sickened', value: 2 })).toBe(
+      'Prone, sickened 2',
+    );
+  });
 });
