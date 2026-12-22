@@ -1,0 +1,22 @@
+{
+  "id": "pathfinder2",
+  "title": "Pathfinder 2e",
+  "version": "1.0.0",
+  "description": "An unofficial fan-made character sheet for Pathfinder Second Edition (Remaster). Not affiliated with Paizo Inc.",
+  "authors": ["sheet-pathfinder2 contributors"],
+  "esmodule": "dist/index.js",
+  "styles": ["dist/index.css"],
+  "license": "MIT",
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    },
+    {
+      "lang": "de",
+      "name": "Deutsch",
+      "path": "lang/de.json"
+    }
+  ]
+}
