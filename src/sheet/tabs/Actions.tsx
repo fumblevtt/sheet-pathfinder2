@@ -1,16 +1,16 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { patchAt, TextArea, TextInput, useLocalize } from '@fumblevtt/sdk';
 
-import { BLANK, type PathfinderSheetData } from '../../schema';
-import { type ActionEntry, actionId, useActions } from '../actions';
+import { type ActionList as OwnList, BLANK, type PathfinderSheetData } from '../../schema';
+import { ActionRow } from '../ActionRow';
+import { type ActionEntry, useActions } from '../actions';
 import {
   AddButton,
   Choice,
   Empty,
-  Fact,
   IconButton,
-  joined,
   Labeled,
+  SearchField,
   Section,
   type TabProps,
 } from '../fields';
@@ -18,14 +18,16 @@ import {
 type Action = PathfinderSheetData['actions'][number];
 type Reaction = PathfinderSheetData['reactions'][number];
 
-const GROUPS = ['actions', 'reactions', 'basic'] as const;
+type OwnAction = Exclude<ActionEntry, { kind: 'basic' }>;
 
 function ActionForm({
   entry,
   onChange,
+  onRemove,
 }: {
-  entry: Exclude<ActionEntry, { kind: 'basic' }>;
+  entry: OwnAction;
   onChange: TabProps['onChange'];
+  onRemove: () => void;
 }) {
   const t = useLocalize();
   const { row, index } = entry;
@@ -39,13 +41,23 @@ function ActionForm({
     onChange((sheet) => ({ ...sheet, reactions: patchAt(sheet.reactions, index, patch) }));
   return (
     <>
-      <div className="pf-form">
-        <Labeled label={t('action.name')}>
+      <div className="pf-card__row">
+        <Labeled
+          label={t('action.name')}
+          className="pf-grow"
+        >
           <TextInput
             value={row.name}
             onChange={(name) => setText({ name })}
           />
         </Labeled>
+        <IconButton
+          icon="close"
+          label={t('list.remove', { name: entry.name })}
+          onClick={onRemove}
+        />
+      </div>
+      <div className="pf-form">
         <Labeled label={t('action.cost')}>
           {entry.kind === 'actions' ? (
             <Choice
@@ -101,178 +113,115 @@ function ActionForm({
   );
 }
 
-function ActionText({ entry }: { entry: ActionEntry }) {
-  const t = useLocalize();
-  if (entry.kind === 'basic') return <p className="pf-text">{t(`basic.${entry.key}.text`)}</p>;
-  const { row } = entry;
-  return (
-    <>
-      {entry.kind === 'reactions' && entry.row.trigger.trim() && (
-        <Fact label={t('action.trigger')}>{entry.row.trigger}</Fact>
-      )}
-      {row.effects.trim() && <p className="pf-text">{row.effects}</p>}
-      {row.page.trim() && <p className="pf-muted">{`${t('action.page')} ${row.page}`}</p>}
-    </>
-  );
-}
+const removeEntry = (data: PathfinderSheetData, { kind, index }: OwnAction) =>
+  kind === 'actions'
+    ? { ...data, actions: data.actions.filter((_, at) => at !== index) }
+    : { ...data, reactions: data.reactions.filter((_, at) => at !== index) };
 
-function ActionDetail({
-  entry,
-  tab: { onChange, editing, readOnly },
+function OwnActions({
+  list,
+  entries,
+  tab,
 }: {
-  entry: ActionEntry;
+  list: OwnList;
+  entries: readonly ActionEntry[];
   tab: TabProps;
 }) {
   const t = useLocalize();
-  const pinned = !entry.pinned;
-  const togglePin = () =>
-    onChange((sheet) => {
-      if (entry.kind === 'basic') {
-        const others = sheet.pinnedBasics.filter((key) => key !== entry.key);
-        return { ...sheet, pinnedBasics: pinned ? [...others, entry.key] : others };
-      }
-      return entry.kind === 'actions'
-        ? { ...sheet, actions: patchAt(sheet.actions, entry.index, { pinned }) }
-        : { ...sheet, reactions: patchAt(sheet.reactions, entry.index, { pinned }) };
-    });
+  const { onChange, editing } = tab;
   return (
-    <Section
-      title={entry.name}
-      action={
-        editing &&
-        entry.kind !== 'basic' && (
-          <IconButton
-            icon="close"
-            label={t('list.remove', { name: entry.name })}
+    <Section title={t(`action.group.${list}`)}>
+      {entries.length === 0 && <Empty>{t('list.empty')}</Empty>}
+      {editing ? (
+        <>
+          <ul className="pf-cards">
+            {entries.map(
+              (entry) =>
+                entry.kind !== 'basic' && (
+                  <li
+                    key={entry.id}
+                    className="pf-card"
+                  >
+                    <ActionForm
+                      entry={entry}
+                      onChange={onChange}
+                      onRemove={() => onChange((sheet) => removeEntry(sheet, entry))}
+                    />
+                  </li>
+                ),
+            )}
+          </ul>
+          <AddButton
+            label={t(`action.add.${list}`)}
             onClick={() =>
               onChange((sheet) =>
-                entry.kind === 'actions'
-                  ? { ...sheet, actions: sheet.actions.filter((_, at) => at !== entry.index) }
-                  : { ...sheet, reactions: sheet.reactions.filter((_, at) => at !== entry.index) },
+                list === 'actions'
+                  ? { ...sheet, actions: [...sheet.actions, BLANK.actions] }
+                  : { ...sheet, reactions: [...sheet.reactions, BLANK.reactions] },
               )
             }
           />
-        )
-      }
-    >
-      {editing && entry.kind !== 'basic' ? (
-        <ActionForm
-          key={entry.id}
-          entry={entry}
-          onChange={onChange}
-        />
-      ) : (
-        <>
-          <p className="pf-muted">
-            {joined([
-              t(`action.cost.${entry.cost}`),
-              entry.kind === 'basic' ? t('action.group.basic') : entry.row.traits,
-            ])}
-          </p>
-          <ActionText entry={entry} />
         </>
+      ) : (
+        <ActionList
+          entries={entries}
+          tab={tab}
+        />
       )}
-      <button
-        type="button"
-        className="pf-button pf-pin"
-        disabled={readOnly}
-        aria-pressed={entry.pinned}
-        onClick={togglePin}
-      >
-        {t(entry.pinned ? 'action.unpin' : 'action.pin')}
-      </button>
     </Section>
   );
 }
 
-export function Actions({
-  tab,
-  selected,
-  onSelect,
-}: {
-  tab: TabProps;
-  selected: string | null;
-  onSelect: (id: string) => void;
-}) {
+const ActionList = ({ entries, tab }: { entries: readonly ActionEntry[]; tab: TabProps }) => (
+  <ul className="pf-entries">
+    {entries.map((entry) => (
+      <ActionRow
+        key={entry.id}
+        entry={entry}
+        tab={tab}
+      />
+    ))}
+  </ul>
+);
+
+export function Actions({ tab }: { tab: TabProps }) {
   const t = useLocalize();
   const [query, setQuery] = useState('');
-  const detail = useRef<HTMLDivElement>(null);
-  const { data, onChange, editing } = tab;
-  const entries = useActions(data, editing);
+  const { data, editing } = tab;
   const search = query.trim().toLowerCase();
-  const found = entries.filter(({ name }) => name.toLowerCase().includes(search));
-  const current = entries.find(({ id }) => id === selected) ?? entries[0];
-  const add = (list: 'actions' | 'reactions') => {
-    setQuery('');
-    onSelect(actionId(list, data[list].length));
-    onChange((sheet) =>
-      list === 'actions'
-        ? { ...sheet, actions: [...sheet.actions, BLANK.actions] }
-        : { ...sheet, reactions: [...sheet.reactions, BLANK.reactions] },
-    );
-  };
+  /** While editing, a new action without a name must not be filtered out. */
+  const found = useActions(data, editing).filter(
+    ({ name }) => editing || name.toLowerCase().includes(search),
+  );
+  const group = (kind: ActionEntry['kind']) => found.filter((entry) => entry.kind === kind);
   return (
-    <div className="pf-columns">
-      <Section
-        title={t('section.actions')}
-        action={
-          <input
-            type="search"
-            className="pf-search"
-            aria-label={t('action.search')}
-            placeholder={t('action.search')}
-            value={query}
-            onChange={(event) => setQuery(event.currentTarget.value)}
-          />
-        }
-      >
-        {found.length === 0 && <Empty>{t('search.empty')}</Empty>}
-        {GROUPS.map((group) => {
-          const inGroup = found.filter(({ kind }) => kind === group);
-          if (inGroup.length === 0 && (!editing || group === 'basic')) return null;
-          return (
-            <div key={group}>
-              <h3>{t(`action.group.${group}`)}</h3>
-              <ul className="pf-list">
-                {inGroup.map(({ id, name, cost, pinned }) => (
-                  <li key={id}>
-                    <button
-                      type="button"
-                      className="pf-option"
-                      aria-current={id === current?.id}
-                      onClick={() => {
-                        onSelect(id);
-                        detail.current?.scrollIntoView({ block: 'nearest' });
-                      }}
-                    >
-                      <b>{name}</b>
-                      {pinned && <span className="pf-tag">{t('action.pinned')}</span>}
-                      <span className="pf-muted">{t(`action.cost.${cost}`)}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              {editing && group !== 'basic' && (
-                <AddButton
-                  label={t(`action.add.${group}`)}
-                  onClick={() => add(group)}
-                />
-              )}
-            </div>
-          );
-        })}
-      </Section>
-      {current && (
-        <div
-          ref={detail}
-          className="pf-detail"
-        >
-          <ActionDetail
-            entry={current}
+    <>
+      {!editing && (
+        <SearchField
+          label={t('action.search')}
+          value={query}
+          onChange={setQuery}
+        />
+      )}
+      <div className="pf-columns pf-columns--even">
+        <div className="pf-stack">
+          {(['actions', 'reactions'] as const).map((list) => (
+            <OwnActions
+              key={list}
+              list={list}
+              entries={group(list)}
+              tab={tab}
+            />
+          ))}
+        </div>
+        <Section title={t('action.group.basic')}>
+          {group('basic').length === 0 && <Empty>{t('search.empty')}</Empty>}
+          <ActionList
+            entries={group('basic')}
             tab={tab}
           />
-        </div>
-      )}
-    </div>
+        </Section>
+      </div>
+    </>
   );
 }

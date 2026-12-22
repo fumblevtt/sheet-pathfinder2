@@ -57,12 +57,6 @@ export const nameColumn = textColumn<{ name: string }>(
   (row) => row.name,
   (name) => ({ name }),
 );
-export const actionsColumn = textColumn<{ actions: string }>(
-  'actions',
-  (row) => row.actions,
-  (actions) => ({ actions }),
-  true,
-);
 export const bulkColumn = textColumn<{ bulk: string }>(
   'bulk',
   (row) => row.bulk,
@@ -73,12 +67,6 @@ export const costColumn = textColumn<{ cost: string }>(
   'cost',
   (row) => row.cost,
   (cost) => ({ cost }),
-  true,
-);
-export const frequencyColumn = textColumn<{ frequency: string }>(
-  'frequency',
-  (row) => row.frequency,
-  (frequency) => ({ frequency }),
   true,
 );
 export const priceColumn = textColumn<{ price: string }>(
@@ -97,11 +85,6 @@ export const investedColumn = checkColumn<{ invested: boolean }>(
   'invested',
   (row) => row.invested,
   (invested) => ({ invested }),
-);
-export const preparedColumn = checkColumn<{ prepared: boolean }>(
-  'prepared',
-  (row) => row.prepared,
-  (prepared) => ({ prepared }),
 );
 
 /** A list that grows in edit mode. Its columns are labelled `column.<key>`. */

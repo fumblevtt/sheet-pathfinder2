@@ -1,18 +1,18 @@
 import { useLocalize } from '@fumblevtt/sdk';
 
-import { type ActionCost, BASIC_ACTIONS } from '../rules';
+import { type ActionCost, BASIC_ACTIONS, type BasicActionKey } from '../rules';
 import { type ActionList, BLANK, isBlank, type PathfinderSheetData } from '../schema';
 
 type Action = PathfinderSheetData['actions'][number];
 type Reaction = PathfinderSheetData['reactions'][number];
 
 export type ActionEntry = { id: string; name: string; cost: ActionCost; pinned: boolean } & (
-  | { kind: 'basic'; key: string }
+  | { kind: 'basic'; key: BasicActionKey }
   | { kind: 'actions'; index: number; row: Action }
   | { kind: 'reactions'; index: number; row: Reaction }
 );
 
-export const actionId = (list: ActionList, index: number) => `${list}:${index}`;
+const actionId = (list: ActionList, index: number) => `${list}:${index}`;
 
 /** The character's own actions, then the basic ones everybody has. */
 export function useActions(data: PathfinderSheetData, withBlank = false): ActionEntry[] {

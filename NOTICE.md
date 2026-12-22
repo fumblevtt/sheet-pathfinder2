@@ -9,9 +9,9 @@ This is an unofficial fan creation. It is not published, endorsed or specificall
 Inc. Paizo, Pathfinder, and the Pathfinder logo are registered trademarks of Paizo Inc. The name is
 used only to say which game the sheet is for.
 
-The module records and calculates the values the rules define, and summarizes the basic actions in
-its own words. It does not reproduce the rules' text, art, logos or action icons, nor the layout or
-artwork of the official character sheet.
+The module records and calculates the values the rules define, and summarizes the basic actions and
+conditions in its own words. It does not reproduce the rules' text, art, logos or action icons, nor
+the layout or artwork of the official character sheet.
 
 ### ORC Notice
 
@@ -71,3 +71,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
+
+## Grenze
+
+`dist/index.css` contains the [Grenze](https://github.com/Omnibus-Type/Grenze) font, licensed under
+the SIL Open Font License 1.1. Its copyright notice and license are in
+[src/fonts/Grenze-OFL.txt](src/fonts/Grenze-OFL.txt).

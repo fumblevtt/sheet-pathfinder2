@@ -94,13 +94,15 @@ function RollBody({ roll, sheet, children }: Pick<Props, 'roll' | 'sheet' | 'chi
 
   const damage = dataOf(DamageData, roll);
   if (damage) {
+    /** Penalties cannot lower the damage of a hit below 1. */
+    const dealt = Math.max(1, roll.total);
     return (
       <p className="pf-chat__result">
         <span>
           {roll.formula}
-          {damage.critical && ` = ${roll.total} × 2`} =
+          {damage.critical && ` = ${dealt} × 2`} =
         </span>
-        <strong>{damage.critical ? roll.total * 2 : roll.total}</strong>
+        <strong>{damage.critical ? dealt * 2 : dealt}</strong>
         <span>{damage.types.map((type) => t(`damage.${type}`)).join(' / ')}</span>
       </p>
     );

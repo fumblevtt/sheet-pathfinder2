@@ -2,6 +2,8 @@ import type { Static, TSchema } from '@sinclair/typebox';
 import * as Type from '@sinclair/typebox';
 import * as Value from '@sinclair/typebox/value';
 
+import { withConditionList } from './conditionText';
+
 const text = () => Type.String({ default: '' });
 const flag = () => Type.Boolean({ default: false });
 const integer = (minimum: number, maximum: number, fallback = 0) =>
@@ -57,7 +59,7 @@ const strike = (attribute: 'str' | 'dex') =>
     notes: text(),
   });
 
-const LoreSchema = Type.Object({ name: text(), rank: rank(), item: itemBonus() });
+const LoreSchema = Type.Object({ name: text(), rank: rank(), item: itemBonus(), pinned: flag() });
 const ItemSchema = Type.Object({ name: text(), bulk: text() });
 const WornSchema = Type.Object({ name: text(), bulk: text(), invested: flag() });
 const GemSchema = Type.Object({ name: text(), bulk: text(), price: text() });
@@ -78,11 +80,67 @@ const ReactionSchema = Type.Object({
   effects: text(),
   pinned: flag(),
 });
-const CantripSchema = Type.Object({ name: text(), actions: text(), prepared: flag() });
-const SpellSchema = Type.Object({ name: text(), actions: text(), rank: text(), prepared: flag() });
-const FocusSpellSchema = Type.Object({ name: text(), actions: text() });
-const InnateSpellSchema = Type.Object({ name: text(), actions: text(), frequency: text() });
+const spell = {
+  name: text(),
+  actions: text(),
+  /** What the spell is rolled against: its attack roll or a save against the spell DC. */
+  defense: Type.Union(
+    [
+      Type.Literal(''),
+      Type.Literal('attack'),
+      Type.Literal('fortitude'),
+      Type.Literal('reflex'),
+      Type.Literal('will'),
+    ],
+    { default: '' },
+  ),
+  damage: text(),
+  effects: text(),
+  pinned: flag(),
+};
+const CantripSchema = Type.Object({ ...spell, prepared: flag() });
+const SpellSchema = Type.Object({ ...spell, rank: text(), prepared: flag(), expended: flag() });
+const FocusSpellSchema = Type.Object(spell);
+const InnateSpellSchema = Type.Object({
+  ...spell,
+  frequency: text(),
+  /** Uses since the last daily preparations. */
+  used: integer(0, 99),
+});
 const RitualSchema = Type.Object({ name: text(), rank: text(), cost: text() });
+
+/** `name` is a condition's key, like "offGuard", or the player's own note. */
+const ConditionSchema = Type.Object({ name: text(), value: integer(0, 99) });
+const EffectSchema = Type.Object({
+  name: text(),
+  target: Type.Union(
+    [
+      Type.Literal('all'),
+      Type.Literal('attack'),
+      Type.Literal('damage'),
+      Type.Literal('ac'),
+      Type.Literal('saves'),
+      Type.Literal('skills'),
+      Type.Literal('perception'),
+      Type.Literal('speed'),
+    ],
+    { default: 'all' },
+  ),
+  type: Type.Union(
+    [
+      Type.Literal('status'),
+      Type.Literal('circumstance'),
+      Type.Literal('item'),
+      Type.Literal('untyped'),
+    ],
+    { default: 'status' },
+  ),
+  value: integer(-99, 99),
+  /** Of the character's own turn. */
+  until: Type.Union([Type.Literal('turnStart'), Type.Literal('turnEnd'), Type.Literal('removed')], {
+    default: 'turnStart',
+  }),
+});
 
 /** A new row of each list that grows. */
 export const BLANK = {
@@ -100,11 +158,18 @@ export const BLANK = {
   focusSpells: Value.Create(FocusSpellSchema),
   innateSpells: Value.Create(InnateSpellSchema),
   rituals: Value.Create(RitualSchema),
+  effects: Value.Create(EffectSchema),
 };
 
 export const PathfinderSchema = Type.Object({
   name: text(),
   player: text(),
+  /** A small image, kept in the character so that exports include it. */
+  portrait: Type.String({
+    pattern: '^(data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+)?$',
+    maxLength: 100_000,
+    default: '',
+  }),
   level: integer(1, 20, 1),
   xp: integer(0, 99999),
   heroPoints: integer(0, 3, 1),
@@ -163,8 +228,8 @@ export const PathfinderSchema = Type.Object({
     wounded: integer(0, 9),
   }),
   resistances: text(),
-  /** Separated by commas, like "Frightened 1, Prone". */
-  conditions: text(),
+  conditions: list(ConditionSchema),
+  effects: list(EffectSchema),
 
   skills: Type.Object({
     acrobatics: ProficiencySchema,
@@ -185,6 +250,8 @@ export const PathfinderSchema = Type.Object({
     thievery: ProficiencySchema,
   }),
   lores: list(LoreSchema),
+  /** Keys of the skills shown on the encounter tab. */
+  pinnedSkills: Type.Array(Type.String(), { default: [] }),
   skillNotes: text(),
   languages: text(),
   perception: ProficiencySchema,
@@ -245,10 +312,13 @@ export const PathfinderSchema = Type.Object({
   reactions: list(ReactionSchema),
   /** Keys of the basic actions shown on the encounter tab. */
   pinnedBasics: Type.Array(Type.String(), { default: [] }),
-  /** What is left of the current turn. */
   turn: Type.Object({
-    actions: integer(0, 3, 3),
+    /** Between two turns, only reactions and free actions are possible. */
+    own: Type.Boolean({ default: true }),
+    actions: integer(0, 4, 3),
     reaction: Type.Boolean({ default: true }),
+    /** Made this turn, for the multiple attack penalty. */
+    attacks: integer(0, 99),
   }),
 
   tradition: Type.Union(
@@ -285,8 +355,13 @@ export type WeaponCategory = keyof PathfinderSheetData['weaponRanks'];
 export type Strike = PathfinderSheetData['meleeStrikes'][number];
 export type StrikeList = 'meleeStrikes' | 'rangedStrikes';
 export type ActionList = 'actions' | 'reactions';
+export type SpellList = 'cantrips' | 'spells' | 'focusSpells' | 'innateSpells';
+export type Spell = PathfinderSheetData[SpellList][number];
+export type Effect = PathfinderSheetData['effects'][number];
+export type EffectTarget = Effect['target'];
 
-export const parse = (raw: unknown): PathfinderSheetData => Value.Cast(PathfinderSchema, raw ?? {});
+export const parse = (raw: unknown): PathfinderSheetData =>
+  Value.Cast(PathfinderSchema, withConditionList(raw ?? {}));
 
 export function createData(name: string): PathfinderSheetData {
   return { ...parse({}), name };

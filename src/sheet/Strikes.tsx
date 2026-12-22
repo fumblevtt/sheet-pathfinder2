@@ -1,107 +1,98 @@
-import { NumberInput, patchAt, signed, TextInput, useLocalize } from '@fumblevtt/sdk';
-
 import {
-  attackPenalties,
-  DAMAGE_TYPES,
-  damageFormula,
-  type DamageRollData,
-  proficiency,
-  strikeModifier,
-  WEAPON_CATEGORIES,
-} from '../rules';
+  formulaConstant,
+  NumberInput,
+  patchAt,
+  signed,
+  TextInput,
+  useLocalize,
+} from '@fumblevtt/sdk';
+
+import { attackCount, DAMAGE_TYPES, damageFormula, proficiency, WEAPON_CATEGORIES } from '../rules';
 import { BLANK, isBlank, type Strike, type StrikeList } from '../schema';
+import { damageChange, strikeAttack } from '../statistics';
+import { earlierAttacks } from '../turn';
 import {
   AddButton,
   AttributeSelect,
   CheckButton,
   Choice,
+  DamageButton,
   Empty,
   IconButton,
   Labeled,
   Section,
-  type StartCheck,
   type TabProps,
   ToggleField,
 } from './fields';
-
-export type RollDamage = (
-  damage: { label: string; formula: string } & Omit<DamageRollData, 'kind'>,
-) => void;
 
 type Entry = { list: StrikeList; index: number; strike: Strike; name: string };
 
 const LISTS = ['meleeStrikes', 'rangedStrikes'] as const satisfies readonly StrikeList[];
 
-function StrikeRow({
-  entry: { strike, name },
-  tab: { data, readOnly },
-  startCheck,
-  rollDamage,
-}: {
-  entry: Entry;
-  tab: TabProps;
-  startCheck: StartCheck;
-  rollDamage: RollDamage;
-}) {
+function StrikeRow({ entry: { list, strike, name }, tab }: { entry: Entry; tab: TabProps }) {
   const t = useLocalize();
-  const modifier = strikeModifier(data, strike);
-  const formula = damageFormula(strike.damage);
+  const { data } = tab;
+  const earlier = attackCount(earlierAttacks(data));
+  const at = (attacks: number) => strikeAttack(data, strike, attacks);
+  const change = damageChange(data, strike, list).total;
+  const written = damageFormula(strike.damage);
+  const formula = written && `${written}${formulaConstant(change)}`;
   const types = DAMAGE_TYPES.filter((type) => strike[type]);
-  const damage = joinDamage(
-    strike.damage,
+  const damageText = joinDamage(
+    formula ?? strike.damage,
     types.map((type) => t(`damage.short.${type}`)),
   );
-  const roll = (critical: boolean) => {
-    if (!formula) return;
-    const label = t(critical ? 'roll.criticalDamage' : 'roll.damage', { name });
-    rollDamage({ label, formula, critical, types });
-  };
   return (
-    <tr>
-      <th scope="row">
-        {name}
+    <li className="pf-strike">
+      <div className="pf-strike__name">
+        <b>{name}</b>
         {strike.notes.trim() && <small>{strike.notes}</small>}
-      </th>
-      {attackPenalties(strike.agile).map((penalty, attack) => (
-        <td key={attack}>
-          <CheckButton
-            icon={attack === 0}
-            check={{
-              label: attack ? t('roll.attackNumber', { name, n: attack + 1 }) : name,
-              modifier: modifier + penalty,
-            }}
-            startCheck={startCheck}
-            disabled={readOnly}
-          />
-        </td>
-      ))}
-      <td className="pf-end">
-        {formula ? (
-          <span className="pf-row-end">
-            <button
-              type="button"
-              className="pf-roll"
-              disabled={readOnly}
-              title={t('roll.damage', { name })}
-              onClick={() => roll(false)}
+      </div>
+      <div className="pf-strike__attack">
+        <CheckButton
+          check={{
+            label: earlier ? t('roll.attackNumber', { name, n: earlier + 1 }) : name,
+            breakdown: at(earlier),
+            attack: at,
+          }}
+          tab={tab}
+        />
+        <small title={t('strike.penalties')}>
+          {[0, 1, 2].map((attacks) => (
+            <span
+              key={attacks}
+              data-current={attacks === earlier}
             >
-              <b>{damage}</b>
-            </button>
-            <button
-              type="button"
-              className="pf-button pf-button--small"
-              disabled={readOnly}
-              title={t('roll.criticalDamage', { name })}
-              onClick={() => roll(true)}
+              {signed(at(attacks).total)}
+            </span>
+          ))}
+        </small>
+      </div>
+      <div
+        className="pf-strike__damage"
+        data-trend={change < 0 ? 'down' : change > 0 ? 'up' : undefined}
+      >
+        {formula ? (
+          <>
+            <DamageButton
+              tab={tab}
+              damage={{ label: t('roll.damage', { name }), formula, critical: false, types }}
+            >
+              {damageText}
+            </DamageButton>
+            <DamageButton
+              minor
+              tab={tab}
+              damage={{ label: t('roll.criticalDamage', { name }), formula, critical: true, types }}
             >
               {t('strike.critical')}
-            </button>
-          </span>
+            </DamageButton>
+          </>
         ) : (
-          damage
+          damageText
         )}
-      </td>
-    </tr>
+      </div>
+    </li>
   );
 }
 
@@ -130,7 +121,7 @@ function StrikeForm({
             onChange={(value) => setStrike({ name: value })}
           />
         </Labeled>
-        <b className="pf-number">{signed(strikeModifier(data, strike))}</b>
+        <b className="pf-number">{signed(strikeAttack(data, strike).total)}</b>
         <IconButton
           icon="close"
           label={t('list.remove', { name })}
@@ -203,15 +194,7 @@ function StrikeForm({
   );
 }
 
-export function Strikes({
-  tab,
-  startCheck,
-  rollDamage,
-}: {
-  tab: TabProps;
-  startCheck: StartCheck;
-  rollDamage: RollDamage;
-}) {
+export function Strikes({ tab }: { tab: TabProps }) {
   const t = useLocalize();
   const { data, onChange, editing } = tab;
   const entries: Entry[] = LISTS.flatMap((list) =>
@@ -229,39 +212,16 @@ export function Strikes({
   return (
     <Section title={t('section.strikes')}>
       {entries.length === 0 && <Empty>{t('strike.empty')}</Empty>}
-      {!editing && entries.length > 0 && (
-        <table className="pf-table pf-table--read pf-strikes">
-          <thead>
-            <tr>
-              <th scope="col">{t('strike.weapon')}</th>
-              {['1', '2', '3'].map((attack) => (
-                <th
-                  key={attack}
-                  scope="col"
-                >
-                  {t(`strike.attack.${attack}`)}
-                </th>
-              ))}
-              <th
-                scope="col"
-                className="pf-end"
-              >
-                {t('strike.damage')}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {entries.map((entry) => (
-              <StrikeRow
-                key={keyOf(entry)}
-                entry={entry}
-                tab={tab}
-                startCheck={startCheck}
-                rollDamage={rollDamage}
-              />
-            ))}
-          </tbody>
-        </table>
+      {!editing && (
+        <ul className="pf-strikes">
+          {entries.map((entry) => (
+            <StrikeRow
+              key={keyOf(entry)}
+              entry={entry}
+              tab={tab}
+            />
+          ))}
+        </ul>
       )}
       {editing && (
         <>

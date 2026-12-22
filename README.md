@@ -7,7 +7,7 @@
 
 A [Pathfinder Second Edition](https://paizo.com/pathfinder) (Remaster) character sheet for
 [FumbleVTT](https://github.com/fumblevtt/fumble), the self-hosted virtual tabletop. It adds up your
-modifiers and DCs, and rolls checks, Strikes and damage from the sheet into the room's chat.
+modifiers and DCs, applies conditions, tracks your turn and rolls into the room's chat.
 
 > [!NOTE]
 > This is an unofficial fan creation. It is not published, endorsed or specifically approved by
@@ -20,15 +20,19 @@ modifiers and DCs, and rolls checks, Strikes and damage from the sheet into the 
 
 ## Features
 
-- Eight tabs: Character, Encounter, Actions, Skills, Feats, Inventory, Spells and Journal.
-- Read mode for playing, edit mode for changing values, switched per tab.
-- Calculates AC, saves, skills, Perception, Strikes, class DC, spell statistics and Bulk.
-- Rolls checks with multiple attack penalty, optional DC and degree of success, damage and critical
-  damage.
-- Tracks Hit Points, conditions, dying and wounded, the actions of your turn, Hero Points, Focus
-  Points and spell slots.
-- Follows the light and dark theme of FumbleVTT and fits narrow windows.
-- English and German.
+- **Encounter tab for the whole fight:** Hit Points, AC, conditions, your turn, Strikes, saves and
+  everything you pinned, without changing tabs.
+- **Conditions that count:** 31 conditions and your own bonuses change every number they apply to.
+  Each number shows how it adds up.
+- **Turn tracking:** Strikes, actions and spells use up actions or your reaction, and the multiple
+  attack penalty follows.
+- **Spells:** search and filter them, and cast them from slots, Focus Points or daily uses.
+- **Rolls in the chat:** checks with optional DC and degree of success, damage, critical damage and
+  Hero Point rerolls.
+- **Eight tabs:** Character, Encounter, Actions, Skills, Feats, Inventory, Spells and Journal, each
+  with a read mode for playing and an edit mode.
+- **Optional portrait.**
+- Light and dark theme, narrow windows and touchscreens, English and German.
 
 ## Installation
 
@@ -48,22 +52,43 @@ Remove the module in the same list. Characters are kept and open again once you 
 
 ## Using the sheet
 
+### Basics
+
 - **Edit mode:** _Edit_ opens the values of the current tab as inputs, _Done_ closes them. A new
   character starts in edit mode.
-- **Checks:** click a blue value to roll it. Shift+click adds a situational modifier and a DC; with
-  a DC, the chat shows the degree of success.
-- **Strikes:** the three values are the first, second and third attack of a turn. Click the damage
-  to roll it, or _×2_ for a critical hit. Damage is a formula such as `1d8+4`.
-- **Hit Points:** click them to take damage, heal or gain temporary Hit Points.
-- **Conditions:** _+_ adds one. Lowering its value to 0 ends it.
-- **Your turn:** click the diamonds to spend actions. Actions pinned on the Actions tab are listed
-  below them.
+- **Rolling:** click a button with a die to roll it. The three dots next to it open the breakdown, a
+  situational modifier and a DC. Shift+click does the same.
+- **Dotted numbers** such as AC and DCs show how they add up when clicked.
+- **Pins:** the pin on the Actions, Skills and Spells tabs puts an entry on the Encounter tab.
+- **Portrait:** choose an image on the Character tab in edit mode.
+
+### In a fight
+
+- **Your turn:** _Start turn_ restores actions and reaction, lowers the shield and applies slowed,
+  stunned and quickened. _End turn_ lowers frightened by 1 and ends expired effects. Click the
+  diamonds to correct the actions left.
+- **Strikes:** a Strike uses one action and rolls with the current multiple attack penalty. Between
+  turns it uses your reaction instead.
+- **Hit Points:** enter an amount and choose _Damage_, _Heal_ or _Temp_. At 0 the sheet sets dying
+  and prone. _Shield Block_ needs a raised shield and your reaction.
+- **Conditions:** _Add_ picks a condition, a bonus or penalty of your own, or a plain note. Click a
+  condition to read what it does.
+- **Dying:** _Recovery DC_ rolls the flat check and adjusts dying and wounded.
 - **Hero Points:** after your check, the chat offers a reroll for one Hero Point. The new result
   counts.
-- **Dying:** _Recovery DC_ rolls the flat check and adjusts dying and wounded.
+
+### Spells and equipment
+
+- **Casting:** _Cast_ uses up the actions and the slot, Focus Point or daily use. It asks when there
+  is a choice of rank or actions. _Daily preparations_ restores everything.
+- **Damage** is a formula such as `1d8+4`.
 - **Bulk:** enter a number, or `L` for a light item (`3L` for three).
-- **By hand:** maximum Hit Points, the shield's Broken Threshold, damage bonuses and the effects of
-  conditions are not calculated.
+
+### What stays with you
+
+- Flat checks, for example against concealed or stupefied, and persistent damage.
+- Penalties that depend on the situation, such as deafened. Enter them as situational modifiers.
+- Maximum Hit Points, the shield's Broken Threshold and damage bonuses from your class.
 
 ## Legal
 
@@ -71,7 +96,8 @@ Paizo, Pathfinder, and the Pathfinder logo are registered trademarks of Paizo In
 come from Pathfinder Player Core © 2023 Paizo Inc. and are used under the ORC License.
 
 The MIT license covers this module's source code only. It does not cover the Pathfinder name or
-rules. [NOTICE.md](NOTICE.md) has the ORC notice and the license of the bundled TypeBox.
+rules. [NOTICE.md](NOTICE.md) has the ORC notice and the licenses of the bundled TypeBox and Grenze
+font.
 
 ## Development
 

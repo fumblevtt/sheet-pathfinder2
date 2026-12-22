@@ -1,19 +1,31 @@
 /*
- * Colors, fonts and radii are the app's Fluent theme variables, so the sheet follows its light and
- * dark theme. Everything is scoped to .pf-sheet / .pf-chat, the host page stays untouched.
+ * Surfaces, text and controls use the app's Fluent theme variables, so the sheet follows its light
+ * and dark theme. Colors have one meaning each: the app's brand color is for what can be clicked,
+ * brass only for ornament, and the status colors only for a state worth noticing.
+ * Everything is scoped to .pf-sheet / .pf-chat, the host page stays untouched.
  */
+@import './fonts.css';
+
 .pf-sheet,
 .pf-chat {
+  --pf-brass: #8f6a24;
+  --pf-brass-line: #c9ad74;
+  --pf-display: 'Grenze', 'Palatino Linotype', Palatino, Georgia, serif;
   color: var(--colorNeutralForeground1);
   font-family: var(--fontFamilyBase);
   font-size: var(--fontSizeBase300);
   line-height: var(--lineHeightBase300);
 }
 
+[data-theme='dark'] :is(.pf-sheet, .pf-chat) {
+  --pf-brass: #d6b26a;
+  --pf-brass-line: #6f5b33;
+}
+
 .pf-sheet {
   /* A size container has no width of its own. */
   width: 100%;
-  container-type: inline-size;
+  container: sheet / inline-size;
   max-width: 1200px;
   margin-inline: auto;
 }
@@ -169,32 +181,99 @@
 
 .pf-header {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0 24px;
-  min-height: 56px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0 14px;
+  min-height: 64px;
+}
+
+.pf-header > .pf-portrait {
+  grid-row: span 2;
 }
 
 .pf-header h1 {
+  align-self: end;
   overflow-wrap: anywhere;
-  font-size: var(--fontSizeBase600);
-  line-height: var(--lineHeightBase600);
+  font-family: var(--pf-display);
+  font-size: 30px;
+  line-height: 32px;
 }
 
 .pf-header p {
+  overflow-wrap: anywhere;
+  grid-column: 2;
   color: var(--colorNeutralForeground2);
 }
 
 .pf-header__points {
   display: flex;
   flex-direction: column;
-  grid-area: 1 / 2 / span 2;
+  grid-area: 1 / 3 / span 2;
   align-items: flex-end;
+  align-self: center;
   gap: 4px;
+}
+
+.pf-portrait {
+  width: 64px;
+  height: 64px;
+  padding: 2px;
+  background: var(--pf-brass-line);
+  clip-path: polygon(24% 0, 76% 0, 100% 24%, 100% 76%, 76% 100%, 24% 100%, 0 76%, 0 24%);
+}
+
+.pf-portrait > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--colorNeutralBackground3);
+  clip-path: inherit;
+}
+
+.pf-portrait img {
+  object-fit: cover;
+}
+
+.pf-portrait svg path {
+  fill: var(--pf-brass-line);
+}
+
+.pf-portrait svg path + path {
+  opacity: 0.45;
+}
+
+.pf-portrait svg circle {
+  fill: var(--colorNeutralBackground3);
+}
+
+.pf-portrait svg text {
+  fill: var(--pf-brass);
+  font-family: var(--pf-display);
+  font-size: 38px;
+  font-weight: 600;
+  dominant-baseline: central;
+  text-anchor: middle;
+}
+
+.pf-portrait-field {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.pf-portrait-field > .pf-portrait {
+  flex-shrink: 0;
+  width: 96px;
+  height: 96px;
+}
+
+.pf-portrait-field label:focus-within {
+  outline: 2px solid var(--colorStrokeFocus2);
+  outline-offset: 1px;
 }
 
 .pf-tabs {
   display: flex;
-  align-items: center;
+  align-items: start;
   gap: 12px;
   margin-top: 8px;
   border-bottom: 1px solid var(--colorNeutralStroke2);
@@ -203,9 +282,8 @@
 .pf-tabs__list {
   display: flex;
   flex: 1;
+  flex-wrap: wrap;
   min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: thin;
 }
 
 .pf-tabs [role='tab'] {
@@ -248,11 +326,41 @@
 .pf-panel {
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  padding-block: 20px;
+  gap: 20px;
+  padding-block: 16px;
 }
 
 /* Layout */
+.pf-skills {
+  display: grid;
+  align-items: start;
+  gap: 0 32px;
+}
+
+/* Fixed, so that the columns of both halves line up when stacked. */
+.pf-skills .pf-table {
+  table-layout: fixed;
+}
+
+.pf-skills .pf-cell-attribute {
+  width: 76px;
+}
+
+.pf-skills .pf-cell-rank {
+  width: 92px;
+}
+
+.pf-skills .pf-table--edit .pf-cell-rank {
+  width: 126px;
+}
+
+.pf-skills .pf-cell-number {
+  width: 66px;
+}
+
+.pf-skills .pf-end {
+  width: 152px;
+}
 
 .pf-columns {
   display: grid;
@@ -288,8 +396,35 @@
 
 .pf-sheet h2 {
   overflow-wrap: anywhere;
-  font-size: var(--fontSizeBase400);
-  line-height: var(--lineHeightBase400);
+  font-family: var(--pf-display);
+  font-size: 20px;
+  line-height: 24px;
+}
+
+/* A compass point and a fading line close every heading. */
+.pf-section__head > h2 {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pf-section__head > h2::before {
+  flex-shrink: 0;
+  width: 10px;
+  height: 14px;
+  background: var(--pf-brass);
+  clip-path: polygon(50% 0, 65% 40%, 100% 50%, 65% 60%, 50% 100%, 35% 60%, 0 50%, 35% 40%);
+  content: '';
+}
+
+.pf-section__head > h2::after {
+  flex: 1;
+  min-width: 12px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--pf-brass-line), transparent);
+  content: '';
 }
 
 .pf-sheet h3 {
@@ -301,7 +436,13 @@
 .pf-form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  align-items: end;
   gap: 12px;
+}
+
+/* The longest option of a dropdown has to fit. */
+.pf-form:has(select) {
+  grid-template-columns: repeat(auto-fit, minmax(152px, 1fr));
 }
 
 .pf-form--wide {
@@ -359,7 +500,7 @@
 }
 
 .pf-sheet .pf-search {
-  flex: 1;
+  flex: 1 1 auto;
   max-width: 320px;
 }
 
@@ -406,20 +547,29 @@
 }
 
 /* Wide enough for both labels, so the tabs stay put when it changes. */
-.pf-edit {
-  min-width: 118px;
+.pf-sheet .pf-edit {
+  min-width: 104px;
+  min-height: 28px;
+  margin-top: 6px;
 }
 
-.pf-pin {
-  align-self: flex-start;
+/* Whatever rolls is a framed control: a click rolls, the dots beside it open the options. */
+.pf-roll,
+.pf-split {
+  display: inline-flex;
+  flex-shrink: 0;
+  border: 1px solid var(--colorNeutralStroke1);
+  border-radius: var(--borderRadiusMedium);
+  background: var(--colorNeutralBackground1);
 }
 
-.pf-sheet .pf-roll {
+.pf-sheet .pf-roll button {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  padding: 0 8px;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 4px 0 8px;
   border: 0;
   border-radius: var(--borderRadiusMedium);
   background: none;
@@ -429,13 +579,131 @@
   white-space: nowrap;
 }
 
-.pf-sheet .pf-roll:enabled:hover {
-  background: var(--colorBrandBackground2);
-  color: var(--colorBrandForeground2);
+.pf-sheet .pf-split .pf-icon--d20 {
+  color: var(--colorBrandForeground1);
 }
 
-.pf-sheet .pf-roll:disabled {
+.pf-sheet .pf-split button:disabled .pf-icon--d20 {
   color: inherit;
+}
+
+.pf-sheet .pf-roll button:first-child {
+  justify-content: space-between;
+  min-width: 80px;
+}
+
+.pf-sheet .pf-roll button + button {
+  padding: 0 2px;
+  color: var(--colorNeutralForeground3);
+}
+
+.pf-roll button + button .pf-icon,
+.pf-split .pf-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.pf-icon--more,
+.pf-icon--dice {
+  stroke-width: 2.5;
+}
+
+.pf-icon--dice {
+  stroke-width: 1.8;
+}
+
+.pf-sheet .pf-roll button:enabled:hover {
+  background: var(--colorBrandBackground2);
+}
+
+.pf-sheet .pf-roll button:disabled {
+  color: var(--colorNeutralForegroundDisabled);
+}
+
+.pf-sheet .pf-split > * {
+  border: 0;
+}
+
+.pf-sheet .pf-split .pf-icon-button {
+  width: 22px;
+}
+
+/* A calculated number that explains itself. */
+.pf-sheet .pf-value {
+  min-height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--borderRadiusMedium);
+  background: none;
+  font-size: var(--fontSizeBase400);
+  font-variant-numeric: tabular-nums;
+  text-decoration: underline dotted var(--colorNeutralStrokeAccessible);
+  text-underline-offset: 4px;
+  white-space: nowrap;
+}
+
+.pf-sheet .pf-value:hover {
+  background: var(--colorNeutralBackground1Hover);
+}
+
+/* Raised or lowered by conditions and effects. */
+[data-trend] b::after {
+  display: inline-block;
+  margin-left: 3px;
+  font-size: 0.65em;
+  vertical-align: 0.15em;
+}
+
+[data-trend='down'] b::after {
+  color: var(--colorStatusDangerForeground1);
+  content: '▼' / '';
+}
+
+[data-trend='up'] b::after {
+  color: var(--colorStatusSuccessForeground1);
+  content: '▲' / '';
+}
+
+.pf-sheet .pf-damage {
+  padding: 0 8px;
+  color: var(--colorBrandForeground1);
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-damage .pf-icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* Small and gray: what something costs is not a control. */
+.pf-cost {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 4px;
+  color: var(--colorNeutralForeground3);
+  font-size: var(--fontSizeBase200);
+  font-weight: var(--fontWeightRegular);
+}
+
+.pf-cost i {
+  align-self: center;
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  rotate: 45deg;
+}
+
+.pf-sheet .pf-notice {
+  padding: 4px 8px;
+  border-left: 3px solid var(--colorStatusWarningBorderActive);
+  background: var(--colorStatusWarningBackground1);
+  color: var(--colorStatusWarningForeground3);
+}
+
+.pf-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .pf-sheet .pf-icon-button {
@@ -458,6 +726,14 @@
 
 .pf-sheet .pf-icon-button:disabled {
   color: var(--colorNeutralForegroundDisabled);
+}
+
+.pf-sheet .pf-icon-button[aria-pressed='true'] {
+  color: var(--colorBrandForeground1);
+}
+
+.pf-icon-button[aria-pressed='true'] .pf-icon--pin {
+  fill: currentColor;
 }
 
 .pf-icon-button .pf-icon {
@@ -498,6 +774,7 @@
 
 .pf-segments {
   display: inline-flex;
+  flex-wrap: wrap;
   padding: 2px;
   border-radius: var(--borderRadiusMedium);
   background: var(--colorNeutralBackground3);
@@ -596,6 +873,25 @@
   color: var(--colorStatusDangerForeground1);
 }
 
+.pf-pips--large .pf-pip {
+  width: 28px;
+  height: 30px;
+}
+
+.pf-pips--large .pf-pip::before {
+  width: 17px;
+  height: 17px;
+}
+
+/* Nothing left. */
+.pf-pips[data-empty='true']:not(.pf-pips--danger) .pf-pip {
+  color: var(--colorNeutralForegroundDisabled);
+}
+
+.pf-pips[data-empty='true']:not(.pf-pips--danger) .pf-pip::before {
+  border-style: dashed;
+}
+
 .pf-chips {
   display: flex;
   flex-wrap: wrap;
@@ -603,6 +899,7 @@
 }
 
 .pf-chip {
+  max-width: 100%;
   display: inline-flex;
   align-items: center;
   min-height: 32px;
@@ -611,21 +908,63 @@
   background: var(--colorNeutralBackground3);
 }
 
-.pf-chip > span {
-  padding-inline: 8px;
+.pf-chip[data-tone='danger'] {
+  border-color: var(--colorStatusDangerBorderActive);
+  background: var(--colorStatusDangerBackground3);
+  color: var(--colorNeutralForegroundOnBrand);
 }
 
-.pf-sheet .pf-chip--button {
-  gap: 8px;
-  padding: 0 10px;
+.pf-chip[data-tone='warning'] {
+  border-color: var(--colorStatusWarningBorderActive);
+  background: var(--colorStatusWarningBackground1);
+  color: var(--colorStatusWarningForeground3);
 }
 
-.pf-chip--button:hover {
-  background: var(--colorNeutralBackground3Hover);
+.pf-chip[data-tone='good'] {
+  border-color: var(--colorStatusSuccessBorderActive);
+  background: var(--colorStatusSuccessBackground1);
+  color: var(--colorStatusSuccessForeground1);
 }
 
-.pf-chip small {
-  color: var(--colorNeutralForeground3);
+.pf-chip[data-derived='true'] {
+  border-style: dashed;
+}
+
+.pf-sheet .pf-chip .pf-icon-button {
+  color: inherit;
+}
+
+.pf-sheet .pf-chip .pf-icon-button:enabled:hover {
+  background: rgb(128 128 128 / 30%);
+  color: inherit;
+}
+
+.pf-sheet .pf-chip__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 30px;
+  padding: 0 8px;
+  border: 0;
+  overflow-wrap: anywhere;
+  background: none;
+  text-align: left;
+  font-weight: var(--fontWeightSemibold);
+}
+
+.pf-chip .pf-icon-button + .pf-chip__name {
+  padding-inline: 2px;
+}
+
+.pf-chip__name b {
+  flex-shrink: 0;
+  font-size: var(--fontSizeBase400);
+}
+
+.pf-chip-text {
+  color: var(--colorNeutralForeground2);
+  font-size: var(--fontSizeBase200);
 }
 
 .pf-tag {
@@ -637,7 +976,17 @@
   font-weight: var(--fontWeightRegular);
 }
 
+.pf-tag--spent {
+  background: var(--colorNeutralBackground4);
+  color: var(--colorNeutralForeground3);
+}
+
 /* Tables */
+
+.pf-check-table {
+  container: check-table / inline-size;
+  min-width: 0;
+}
 
 .pf-table {
   width: 100%;
@@ -676,13 +1025,8 @@
   text-align: right;
 }
 
-/* A button brings its own padding, so its value still lines up with the column header. */
-.pf-table .pf-end:has(.pf-row-end > :is(.pf-roll, .pf-icon-button):last-child) {
+.pf-table .pf-end:has(.pf-row-end > .pf-icon-button:last-child) {
   padding-right: 4px;
-}
-
-.pf-table td:has(> .pf-roll) {
-  padding-inline: 0;
 }
 
 .pf-row-end {
@@ -721,6 +1065,10 @@
   padding-block: 10px;
 }
 
+.pf-origin > * {
+  overflow-wrap: anywhere;
+}
+
 .pf-origin b {
   font-size: var(--fontSizeBase400);
 }
@@ -752,84 +1100,337 @@
   text-align: right;
 }
 
-/* Encounter */
+/* Encounter: what decides the fight comes first and largest. */
 
-.pf-overview {
+.pf-vitals {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  padding: 12px 16px;
+  gap: 12px;
+}
+
+.pf-vital {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 14px 14px;
+  border: 1px solid var(--colorNeutralStroke2);
+  border-top: 3px solid var(--pf-brass-line);
   border-radius: var(--borderRadiusLarge);
   background: var(--colorNeutralBackground3);
 }
 
-.pf-sheet .pf-hp {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: 1fr auto;
-  gap: 2px 8px;
-  padding: 4px 8px;
-  border: 0;
+.pf-hp[data-state='low'] {
+  border-top-color: var(--colorStatusWarningBorderActive);
+}
+
+.pf-hp:is([data-state='critical'], [data-state='down'], [data-state='dead']) {
+  border-color: var(--colorStatusDangerBorderActive);
+  background: var(--colorStatusDangerBackground1);
+}
+
+.pf-state {
+  padding: 1px 8px;
   border-radius: var(--borderRadiusMedium);
-  background: none;
-  text-align: left;
-}
-
-.pf-sheet .pf-hp:enabled:hover {
-  background: var(--colorNeutralBackground3Hover);
-}
-
-.pf-hp :is(b, progress) {
-  grid-column: span 2;
-}
-
-.pf-hp b,
-.pf-stat__value,
-.pf-sheet .pf-stat__value .pf-roll {
-  font-size: var(--fontSizeBase500);
-  font-variant-numeric: tabular-nums;
+  background: var(--colorStatusDangerBackground3);
+  color: var(--colorNeutralForegroundOnBrand);
   font-weight: var(--fontWeightSemibold);
-  line-height: 32px;
 }
 
-.pf-stat {
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr);
+[data-state='low'] .pf-state {
+  background: var(--colorStatusWarningBackground2);
+  color: var(--colorStatusWarningForeground3);
+}
+
+.pf-hp__numbers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  color: var(--colorNeutralForeground2);
+  font-family: var(--pf-display);
+  font-size: 24px;
+  font-variant-numeric: lining-nums;
+  line-height: 48px;
+}
+
+.pf-hp__numbers strong {
+  color: var(--colorNeutralForeground1);
+  font-size: 52px;
+}
+
+.pf-hp:is([data-state='critical'], [data-state='down'], [data-state='dead']) strong {
+  color: var(--colorStatusDangerForeground1);
+}
+
+.pf-hp__temporary {
+  margin-left: auto;
+  color: var(--colorStatusSuccessForeground1);
+  font-size: 18px;
+}
+
+.pf-sheet .pf-hp progress {
+  height: 12px;
+  color: var(--colorStatusSuccessForeground1);
+}
+
+.pf-sheet .pf-hp[data-state='low'] progress {
+  color: var(--colorStatusWarningBorderActive);
+}
+
+.pf-sheet .pf-hp[data-state='critical'] progress {
+  color: var(--colorStatusDangerForeground1);
+}
+
+.pf-hp__change {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+
+.pf-hp__change input[type='number'] {
+  flex: 1;
+  width: 72px;
+  min-width: 72px;
+}
+
+.pf-hp__options {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+
+.pf-ac {
   align-items: center;
-  gap: 2px 8px;
+  text-align: center;
 }
 
-.pf-stat .pf-icon {
-  width: 24px;
-  height: 24px;
-  color: var(--colorNeutralForeground3);
+.pf-sheet .pf-ac .pf-value {
+  display: grid;
+  place-items: center;
+  width: 104px;
+  padding: 0;
+  text-decoration: none;
 }
 
-.pf-stat__value {
-  grid-column: 2;
+.pf-ac .pf-value > * {
+  grid-area: 1 / 1;
 }
 
-.pf-stat__value .pf-roll {
-  margin-left: -8px;
+.pf-ac .pf-value path {
+  fill: var(--pf-brass-line);
+}
+
+.pf-ac .pf-value path + path {
+  fill: var(--colorNeutralBackground1);
+}
+
+.pf-ac .pf-value strong {
+  font-family: var(--pf-display);
+  font-size: 52px;
+  font-variant-numeric: lining-nums;
+  line-height: 1;
+}
+
+.pf-ac .pf-value[data-trend='down'] strong {
+  color: var(--colorStatusDangerForeground1);
+}
+
+.pf-ac .pf-value[data-trend='up'] strong {
+  color: var(--colorStatusSuccessForeground1);
+}
+
+.pf-shield {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.pf-sheet .pf-shield .pf-button[aria-pressed='true'] {
+  border-color: var(--colorStatusSuccessBorderActive);
+  background: var(--colorStatusSuccessBackground1);
+  color: var(--colorStatusSuccessForeground1);
+}
+
+.pf-shield__hp {
+  display: grid;
+  justify-items: center;
+}
+
+.pf-shield:not([data-state='fine']) .pf-label {
+  color: var(--colorStatusDangerForeground1);
+  font-weight: var(--fontWeightSemibold);
+}
+
+.pf-shield[data-state='dead'] .pf-stepper b {
+  text-decoration: line-through;
 }
 
 .pf-dying {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 8px 20px;
+  padding-top: 8px;
+  border-top: 1px solid var(--colorNeutralStroke2);
 }
 
 .pf-dying > div {
   display: grid;
 }
 
-.pf-turn {
+.pf-dying > .pf-button {
+  margin-left: auto;
+}
+
+.pf-turnbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 24px;
+  padding: 8px 14px;
+  border: 1px solid var(--pf-brass-line);
+  border-radius: var(--borderRadiusLarge);
+}
+
+.pf-turnbar[data-own='false'] {
+  border-style: dashed;
+}
+
+.pf-turnbar > .pf-button {
+  margin-left: auto;
+}
+
+.pf-turn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.pf-statistics li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  padding-inline: 8px;
+  border-bottom: 1px solid var(--colorNeutralStroke2);
+}
+
+.pf-strike {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(190px, auto);
+  align-items: center;
+  gap: 4px 16px;
+  min-height: 44px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--colorNeutralStroke2);
+}
+
+.pf-strike small {
+  color: var(--colorNeutralForeground3);
+  font-size: var(--fontSizeBase200);
+}
+
+.pf-strike__name {
+  overflow-wrap: anywhere;
+}
+
+.pf-strike__name small {
+  display: block;
+}
+
+.pf-strike__attack {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pf-strike__attack small {
+  display: inline-grid;
+  grid-template-columns: repeat(3, 24px);
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.pf-strike__attack [data-current='true'] {
+  border-bottom: 2px solid var(--pf-brass);
+  color: var(--colorNeutralForeground1);
+}
+
+.pf-strike__damage {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.pf-sheet .pf-strike__damage[data-trend='down'] .pf-button:first-child {
+  color: var(--colorStatusDangerForeground1);
+}
+
+.pf-sheet .pf-strike__damage[data-trend='up'] .pf-button:first-child {
+  color: var(--colorStatusSuccessForeground1);
+}
+
+/* Rows that open their details in place */
+
+.pf-entry {
+  border-bottom: 1px solid var(--colorNeutralStroke2);
+}
+
+.pf-entry__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding-right: 8px;
+}
+
+.pf-sheet .pf-entry__name {
+  overflow-wrap: anywhere;
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--borderRadiusMedium);
+  background: none;
+  text-align: left;
+}
+
+.pf-sheet button.pf-entry__name:hover {
+  background: var(--colorSubtleBackgroundHover);
+}
+
+.pf-sheet b.pf-entry__name {
+  padding-left: 28px;
+}
+
+.pf-entry__name .pf-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--colorNeutralForeground3);
+}
+
+.pf-entry__name[aria-expanded='true'] .pf-icon {
+  rotate: 90deg;
+}
+
+.pf-entry__detail {
+  display: grid;
+  gap: 8px;
+  padding: 2px 8px 12px 28px;
+}
+
+.pf-entry--muted .pf-entry__name b {
+  color: var(--colorNeutralForeground3);
 }
 
 .pf-ranks-grid {
@@ -872,46 +1473,6 @@
 
 .pf-card__row > :is(.pf-number, .pf-icon-button) {
   line-height: 32px;
-}
-
-/* Actions */
-
-.pf-list > li:has(> .pf-option) {
-  padding-inline: 0;
-}
-
-.pf-sheet .pf-option {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 40px;
-  padding: 4px 8px;
-  border: 0;
-  border-radius: var(--borderRadiusMedium);
-  background: none;
-  text-align: left;
-}
-
-.pf-option b {
-  flex: 1;
-  overflow-wrap: anywhere;
-}
-
-.pf-sheet .pf-option:hover {
-  background: var(--colorSubtleBackgroundHover);
-}
-
-.pf-sheet .pf-option[aria-current='true'] {
-  background: var(--colorBrandBackground2);
-}
-
-.pf-detail {
-  position: sticky;
-  top: 0;
-  padding: 12px 16px 16px;
-  border-radius: var(--borderRadiusLarge);
-  background: var(--colorNeutralBackground3);
 }
 
 /* Feats, inventory and spells */
@@ -960,15 +1521,24 @@
   gap: 12px;
 }
 
-.pf-slot {
+.pf-groups {
   display: grid;
-  grid-template-columns: 110px minmax(0, 1fr);
-  align-items: center;
-  min-height: 40px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+  gap: 16px 32px;
 }
 
 /* The sheet is shown in tabs, drawers and windows of any width. */
-@container (width >= 760px) {
+@container sheet (width >= 560px) {
+  .pf-vitals {
+    grid-template-columns: minmax(0, 1fr) minmax(170px, auto);
+  }
+
+  .pf-vital--conditions {
+    grid-column: 1 / -1;
+  }
+}
+
+@container sheet (width >= 760px) {
   .pf-columns {
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   }
@@ -978,15 +1548,7 @@
   }
 
   .pf-columns--encounter {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  }
-
-  .pf-overview {
-    grid-template-columns: minmax(0, 2fr) repeat(4, minmax(0, 1fr));
-  }
-
-  .pf-sheet .pf-hp {
-    grid-column: auto;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   /* Two rows of two instead of three and a leftover. */
@@ -995,7 +1557,115 @@
   }
 }
 
-@container (width < 480px) {
+/* Any narrower, conditions and the names of strikes would break. */
+@container sheet (width >= 900px) {
+  .pf-vitals {
+    grid-template-columns: minmax(344px, 1.2fr) minmax(170px, auto) minmax(0, 1.4fr);
+  }
+
+  .pf-vital--conditions {
+    grid-column: auto;
+  }
+
+  .pf-columns--encounter {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
+
+@container sheet (width >= 1040px) {
+  .pf-skills:has(> :nth-child(2)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Stacked, the second half continues the first and needs no visible header. */
+@container sheet (width < 1040px) {
+  .pf-skills > :nth-child(2) thead th {
+    height: 0;
+    padding-block: 0;
+    border: 0;
+    font-size: 0;
+    line-height: 0;
+  }
+}
+
+@container sheet (width < 760px) {
+  .pf-tabs [role='tab'] {
+    padding: 8px;
+  }
+
+  .pf-tabs [role='tab']::after {
+    right: 8px;
+    left: 8px;
+  }
+}
+
+/* A strike's name gets a line of its own above its buttons. */
+@container sheet (width < 640px) {
+  .pf-strike {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .pf-strike__name {
+    flex-basis: 100%;
+  }
+}
+
+@container sheet (width < 560px) {
+  .pf-sheet .pf-ac {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    text-align: left;
+  }
+
+  .pf-sheet .pf-ac > h2 {
+    grid-column: 1 / -1;
+  }
+}
+
+@container sheet (width < 480px) {
+  .pf-header__points {
+    flex-direction: row;
+    grid-area: auto / 2;
+    align-items: center;
+    justify-self: start;
+    gap: 8px;
+  }
+
+  .pf-header > .pf-portrait {
+    grid-row: span 3;
+  }
+
+  .pf-sheet .pf-edit {
+    min-width: 32px;
+  }
+
+  /* The icon stands for the label, which stays there for screen readers. */
+  .pf-edit > span {
+    position: absolute;
+    width: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .pf-skills .pf-table--read .pf-cell-attribute {
+    display: none;
+  }
+
+  .pf-skills .pf-table--read .pf-cell-rank {
+    width: 74px;
+  }
+
+  .pf-skills .pf-table--read .pf-end {
+    width: 120px;
+  }
+
+  .pf-strike__attack small {
+    display: none;
+  }
+
   .pf-table :is(th, td) {
     padding-inline: 6px;
   }
@@ -1004,8 +1674,13 @@
     width: 100%;
   }
 
-  .pf-table .pf-roll .pf-icon {
+  .pf-table--read .pf-roll .pf-icon--d20 {
     display: none;
+  }
+
+  .pf-sheet .pf-table--read .pf-roll button:first-child {
+    justify-content: flex-end;
+    min-width: 60px;
   }
 
   .pf-table .pf-narrow {
@@ -1015,9 +1690,39 @@
   .pf-sheet .pf-table input:not([type='checkbox']) {
     padding-inline: 6px;
   }
+}
 
-  .pf-sheet .pf-rank {
-    width: 24px;
+/* Too narrow to edit in one line: names go above their fields. */
+@container check-table (width < 500px) {
+  .pf-table--edit,
+  .pf-table--edit > :is(thead, tbody) {
+    display: block;
+  }
+
+  .pf-table--edit tr {
+    display: grid;
+    grid-template-columns: 126px 72px minmax(0, 1fr);
+    align-items: center;
+    border-bottom: 1px solid var(--colorNeutralStroke2);
+  }
+
+  .pf-sheet .pf-table--edit :is(th, td) {
+    width: auto;
+    height: auto;
+    border-bottom: 0;
+  }
+
+  .pf-table--edit tbody th {
+    grid-column: 1 / -1;
+    padding-bottom: 0;
+  }
+
+  .pf-table--edit .pf-end {
+    grid-column: 3;
+  }
+
+  .pf-table--edit thead th:first-child {
+    display: none;
   }
 }
 
@@ -1036,15 +1741,125 @@
   background: rgb(0 0 0 / 45%);
 }
 
-.pf-dialog h2 {
-  margin: 0 0 12px;
-  font-size: 22px;
+.pf-sheet .pf-dialog h2 {
+  font-size: 24px;
+  line-height: 28px;
+}
+
+.pf-dialog > h2,
+.pf-dialog > form > h2 {
+  overflow-wrap: anywhere;
+  margin-bottom: 8px;
+}
+
+.pf-dialog > .pf-segments {
+  margin-block: 8px;
+}
+
+.pf-dialog--picker {
+  width: min(92vw, 520px);
+}
+
+.pf-sheet .pf-dialog--picker .pf-search {
+  max-width: none;
+}
+
+.pf-picker {
+  height: min(50vh, 420px);
+  margin-top: 8px;
+  overflow-y: auto;
+}
+
+.pf-sheet .pf-picker button {
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--colorNeutralStroke2);
+  background: none;
+  text-align: left;
+}
+
+.pf-sheet .pf-picker button:enabled:hover {
+  background: var(--colorNeutralBackground1Hover);
+}
+
+.pf-sheet .pf-picker button:disabled {
+  opacity: 0.5;
+}
+
+.pf-picker small {
+  display: block;
+  color: var(--colorNeutralForeground3);
+}
+
+.pf-picker b[data-tone='danger'] {
+  color: var(--colorStatusDangerForeground1);
+}
+
+.pf-picker b[data-tone='good'] {
+  color: var(--colorStatusSuccessForeground1);
+}
+
+.pf-dialog__attack {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin-bottom: 8px;
+}
+
+.pf-breakdown {
+  margin-bottom: 12px;
+}
+
+.pf-breakdown li {
+  overflow-wrap: anywhere;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 40px;
+  align-items: baseline;
+  gap: 12px;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--colorNeutralStroke2);
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-breakdown li > :last-child {
+  overflow-wrap: normal;
+  text-align: right;
+}
+
+.pf-breakdown small {
+  color: var(--colorNeutralForeground3);
+}
+
+.pf-breakdown span small {
+  margin-left: 6px;
+}
+
+.pf-breakdown li[data-temporary] {
+  box-shadow: inset 3px 0 0 var(--pf-brass);
+}
+
+.pf-breakdown li[data-ignored='true'] {
+  color: var(--colorNeutralForeground3);
+}
+
+.pf-sheet .pf-breakdown__total {
+  grid-template-columns: minmax(0, 1fr) auto;
+  border-bottom: 0;
+  font-size: var(--fontSizeBase400);
+  font-weight: var(--fontWeightSemibold);
 }
 
 .pf-dialog__fields {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
+}
+
+/* Targets and durations are too long for half the dialog. */
+.pf-dialog__fields > :nth-child(n + 3) {
+  grid-column: 1 / -1;
 }
 
 .pf-dialog__actions {
@@ -1067,6 +1882,7 @@
 }
 
 .pf-chat__label {
+  font-family: var(--pf-display);
   display: flex;
   flex-wrap: wrap;
   align-items: center;

@@ -9,7 +9,7 @@ test('a new character is valid and starts at level 1 with a Hero Point', () => {
   expect(getName(data)).toBe('Mira');
   expect([data.level, data.heroPoints, data.speed]).toEqual([1, 1, 25]);
   expect([data.meleeStrikes, data.spells, data.lores]).toEqual([[], [], []]);
-  expect(data.turn).toEqual({ actions: 3, reaction: true });
+  expect(data.turn).toEqual({ own: true, actions: 3, reaction: true, attacks: 0 });
 });
 
 test('parse keeps what is valid and fills in the rest', () => {
@@ -42,4 +42,25 @@ test('rows never filled in are dropped, all others stay in order', () => {
     { name: '', bulk: '1' },
   ]);
   expect(cleaned.rangedStrikes.map(({ damage }) => damage)).toEqual(['1d6']);
+});
+
+test('conditions stored as text by version 1.0.0 are recognized in both languages', () => {
+  expect(parse({ conditions: 'Frightened 2, off-guard; Persistent damage 5' }).conditions).toEqual([
+    { name: 'frightened', value: 2 },
+    { name: 'offGuard', value: 0 },
+    { name: 'Persistent damage', value: 5 },
+  ]);
+  expect(parse({ conditions: 'Verängstigt 1\nLiegend' }).conditions).toEqual([
+    { name: 'frightened', value: 1 },
+    { name: 'prone', value: 0 },
+  ]);
+  expect(parse({ conditions: ' , ' }).conditions).toEqual([]);
+});
+
+test('a portrait must be a small image', () => {
+  const portrait = 'data:image/jpeg;base64,AAAA';
+  expect(parse({ portrait }).portrait).toBe(portrait);
+  for (const wrong of ['https://example.com/a.png', 'data:text/html;base64,AAAA', 7]) {
+    expect(parse({ portrait: wrong }).portrait).toBe('');
+  }
 });

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import {
   CheckBox,
   NumberInput,
@@ -9,18 +9,38 @@ import {
   useLocalize,
 } from '@fumblevtt/sdk';
 
-import { ATTRIBUTES, RANKS } from '../rules';
+import type { Breakdown } from '../breakdown';
+import { type ActionCost, ATTRIBUTES, type DamageRollData, RANKS } from '../rules';
 import type { AttributeKey, PathfinderSheetData } from '../schema';
 import { Icon, type IconName } from './Icon';
 
 export type SectionProps = SheetSectionProps<PathfinderSheetData>;
 
-export type CheckRequest = { label: string; modifier: number };
-/** With options, a dialog asks for a situational modifier and a DC first. */
-export type StartCheck = (check: CheckRequest, withOptions: boolean) => void;
+export type CheckRequest = {
+  label: string;
+  breakdown: Breakdown;
+  /** For attacks: the modifier after this many others in the same turn. */
+  attack?: (earlier: number) => Breakdown;
+  /** Applied once the roll was made. */
+  after?: (sheet: PathfinderSheetData) => PathfinderSheetData;
+};
+
+export type DamageRequest = { label: string; formula: string } & Omit<DamageRollData, 'kind'>;
+
+/** What the sheet does while playing. */
+export type Play = {
+  check: (check: CheckRequest) => void;
+  /** Asks for a situational modifier and a DC first, and shows the breakdown. */
+  options: (check: CheckRequest) => void;
+  explain: (label: string, breakdown: Breakdown) => void;
+  damage: (damage: DamageRequest) => void;
+  recovery: () => void;
+  /** A roll is on its way; a second attack would miss its penalty. */
+  rolling: boolean;
+};
 
 /** In edit mode the values open up as inputs; `editing` is never set for a read-only sheet. */
-export type TabProps = SectionProps & { editing: boolean };
+export type TabProps = SectionProps & { editing: boolean; play: Play };
 
 export function Section({
   title,
@@ -179,31 +199,226 @@ export function RankName({ rank }: { rank: number }) {
   );
 }
 
+const trendOf = ({ change }: Breakdown) => (change > 0 ? 'up' : change < 0 ? 'down' : undefined);
+
+/** Rolls at a click; the dots beside it open the breakdown and the options. */
 export function CheckButton({
   check,
-  startCheck,
-  disabled,
-  icon = true,
+  tab: { play, readOnly },
 }: {
   check: CheckRequest;
-  startCheck: StartCheck;
-  disabled: boolean;
-  icon?: boolean;
+  tab: TabProps;
 }) {
   const t = useLocalize();
-  const title = t('roll.check', { label: check.label, modifier: signed(check.modifier) });
+  const { label, breakdown } = check;
+  const title = t('roll.check', { label, modifier: signed(breakdown.total) });
+  return (
+    <span className="pf-roll">
+      <button
+        type="button"
+        disabled={readOnly || play.rolling}
+        aria-label={title}
+        title={title}
+        data-trend={trendOf(breakdown)}
+        onClick={(event) => (event.shiftKey ? play.options(check) : play.check(check))}
+      >
+        <Icon name="d20" />
+        <b>{signed(breakdown.total)}</b>
+      </button>
+      <button
+        type="button"
+        aria-label={t('roll.options', { label })}
+        title={t('roll.options', { label })}
+        onClick={() => play.options(check)}
+      >
+        <Icon name="more" />
+      </button>
+    </span>
+  );
+}
+
+/** A calculated number that is not rolled; a click shows how it comes about. */
+export function ValueButton({
+  label,
+  breakdown,
+  play,
+  children,
+}: {
+  label: string;
+  breakdown: Breakdown;
+  play: Play;
+  children?: ReactNode;
+}) {
+  const t = useLocalize();
   return (
     <button
       type="button"
-      className="pf-roll"
-      disabled={disabled}
-      aria-label={title}
-      title={`${title}\n${t('roll.shift')}`}
-      onClick={(event) => startCheck(check, event.shiftKey)}
+      className="pf-value"
+      title={t('value.explain', { label })}
+      data-trend={trendOf(breakdown)}
+      onClick={() => play.explain(label, breakdown)}
     >
-      {icon && <Icon name="d20" />}
-      <b>{signed(check.modifier)}</b>
+      {children ?? <b>{breakdown.total}</b>}
     </button>
+  );
+}
+
+export function DamageButton({
+  damage,
+  children,
+  tab: { play, readOnly },
+  minor = false,
+}: {
+  damage: DamageRequest;
+  children: ReactNode;
+  tab: TabProps;
+  minor?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      className="pf-button pf-damage"
+      disabled={readOnly}
+      title={damage.label}
+      onClick={() => play.damage(damage)}
+    >
+      {!minor && <Icon name="dice" />}
+      {children}
+    </button>
+  );
+}
+
+const DIAMONDS = { '1': 1, '2': 2, '3': 3 } as const;
+
+/** One small diamond per action; reactions and free actions in words. */
+export function Cost({ cost }: { cost: ActionCost }) {
+  const t = useLocalize();
+  const name = t(`action.cost.${cost}`);
+  if (cost === 'free' || cost === 'reaction') return <span className="pf-cost">{name}</span>;
+  return (
+    <span
+      className="pf-cost"
+      role="img"
+      aria-label={name}
+      title={name}
+    >
+      {Array.from({ length: DIAMONDS[cost] }, (_, index) => (
+        <i key={index} />
+      ))}
+    </span>
+  );
+}
+
+/** A row that opens its details in place. */
+export function Entry({
+  name,
+  meta,
+  controls,
+  muted = false,
+  children,
+}: {
+  name: string;
+  meta?: ReactNode;
+  controls?: ReactNode;
+  muted?: boolean;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <li className={`pf-entry ${muted ? 'pf-entry--muted' : ''}`}>
+      <div className="pf-entry__row">
+        <button
+          type="button"
+          className="pf-entry__name"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          <Icon name="chevron" />
+          <b>{name}</b>
+          {meta}
+        </button>
+        {controls}
+      </div>
+      {open && <div className="pf-entry__detail">{children}</div>}
+    </li>
+  );
+}
+
+export function PinButton({
+  name,
+  pinned,
+  onChange,
+}: {
+  name: string;
+  pinned: boolean;
+  onChange: (pinned: boolean) => void;
+}) {
+  const t = useLocalize();
+  return (
+    <IconButton
+      icon="pin"
+      label={t(pinned ? 'pin.remove' : 'pin.add', { name })}
+      pressed={pinned}
+      onClick={() => onChange(!pinned)}
+    />
+  );
+}
+
+/** A few options side by side, one of them chosen. */
+export function Segments<T extends string>({
+  label,
+  options,
+  value,
+  name,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  options: readonly T[];
+  value: T;
+  name: (option: T) => string;
+  onChange: (option: T) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <span
+      className="pf-segments"
+      role="group"
+      aria-label={label}
+    >
+      {options.map((option) => (
+        <button
+          key={option}
+          type="button"
+          disabled={disabled}
+          aria-pressed={option === value}
+          onClick={() => onChange(option)}
+        >
+          {name(option)}
+        </button>
+      ))}
+    </span>
+  );
+}
+
+export function SearchField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <input
+      type="search"
+      className="pf-search"
+      aria-label={label}
+      placeholder={label}
+      value={value}
+      onChange={(event) => onChange(event.currentTarget.value)}
+    />
   );
 }
 
@@ -394,7 +609,7 @@ export function Choice<T extends string>({
   );
 }
 
-/** Points shown as diamonds; clicking the last filled one empties it. */
+/** Points shown as diamonds; clicking the last filled one empties it. None left shows as depleted. */
 export function Pips({
   name,
   value,
@@ -413,6 +628,7 @@ export function Pips({
   return (
     <span
       className={`pf-pips ${className}`}
+      data-empty={value === 0}
       role="group"
       aria-label={name}
     >

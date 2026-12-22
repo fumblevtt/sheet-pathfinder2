@@ -15,6 +15,7 @@ import {
   TextFields,
   ToggleField,
 } from '../fields';
+import { PortraitField } from '../Portrait';
 
 /** Origins in reading order: the name, then what belongs to it. */
 const ORIGINS = [
@@ -32,6 +33,7 @@ function Origin({ tab }: { tab: TabProps }) {
   if (editing) {
     return (
       <Section title={t('section.character')}>
+        <PortraitField tab={tab} />
         <div className="pf-form">
           <TextFields
             tab={tab}
